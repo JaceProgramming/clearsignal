@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<!--
+  Signal in the Noise: static design reference (docs/design/reference.html)
+  Guide only. Not imported by the app. Illustrative synthetic data (TEST-NET IPs).
+  Tokens mirror docs/DESIGN.md section 3. Open directly in a browser (needs network for the Tailwind v4 CDN + fonts).
+  Keys: 1-6 switch state, P plays the full demo, C contains.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal in the Noise · design reference</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style type="text/tailwindcss">
+@theme {
+  --color-canvas: #0A0E14;
+  --color-surface: #111821;
+  --color-surface-2: #18212D;
+  --color-line: #263241;
+  --color-ink: #E8EEF4;
+  --color-ink-muted: #A3B0BD;
+  --color-ink-faint: #6B7787;
+  --color-noise: #6E7B8C;
+  --color-signal: #F5B83D;
+  --color-signal-bg: #2E2410;
+  --color-breach: #FF4D4F;
+  --color-breach-bg: #3B0D12;
+  --color-contained: #2FD27A;
+  --color-contained-bg: #0D2E1D;
+  --color-ai: #4CC3FF;
+  --color-ai-bg: #0C2533;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --text-num: 3rem; --text-num--line-height: 1;
+  --text-badge: 1.5rem; --text-badge--line-height: 1.1;
+  --radius-card: 0.5rem;
+  --animate-breach-pulse: breach-pulse 1.4s ease-in-out infinite;
+  --animate-row-in: row-in 180ms ease-out;
+  --animate-blocked-flash: blocked-flash 600ms ease-out;
+  --animate-card-in: card-in 300ms ease-out both;
+  @keyframes breach-pulse { 0%,100% { box-shadow: 0 0 0 0 rgb(255 77 79 / .55) } 50% { box-shadow: 0 0 0 10px rgb(255 77 79 / 0) } }
+  @keyframes row-in { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
+  @keyframes blocked-flash { from { background-color: rgb(47 210 122 / .35) } to { background-color: transparent } }
+  @keyframes card-in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+}
+html { font-size: 16px; } @media (min-width: 1800px) { html { font-size: 18px; } }
+html, body { background: var(--color-canvas); color: var(--color-ink); }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.shimmer { background: linear-gradient(90deg, var(--color-surface-2) 0%, #223044 50%, var(--color-surface-2) 100%); background-size: 200% 100%; animation: sh 1.2s linear infinite; }
+@keyframes sh { to { background-position: -200% 0 } }
+</style>
+</head>
+<body class="font-sans antialiased">
+
+<!-- Reference-only control strip (not part of the product) -->
+<div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 flex whitespace-nowrap items-center gap-1 rounded-full border border-line bg-surface-2/95 px-2 py-1 text-xs text-ink-muted shadow-lg">
+  <span class="whitespace-nowrap px-2 font-semibold uppercase tracking-wider text-ink-faint">Reference · illustrative</span>
+  <button data-go="idle" class="rounded-full px-2 py-1 hover:bg-surface">1 idle</button>
+  <button data-go="streaming" class="rounded-full px-2 py-1 hover:bg-surface">2 streaming</button>
+  <button data-go="analyzing" class="rounded-full px-2 py-1 hover:bg-surface">3 analyzing</button>
+  <button data-go="active-breach" class="rounded-full px-2 py-1 hover:bg-surface">4 active-breach</button>
+  <button data-go="contained" class="rounded-full px-2 py-1 hover:bg-surface">5 contained</button>
+  <button data-go="all-clear" class="rounded-full px-2 py-1 hover:bg-surface">6 all-clear</button>
+  <button id="play" class="rounded-full bg-ai-bg px-3 py-1 font-semibold text-ai hover:brightness-125">▶ Play demo (P)</button>
+</div>
+
+<div class="hidden max-[1279px]:block bg-signal-bg px-4 py-2 text-center text-sm text-signal">Best viewed at ≥1280px wide</div>
+
+<div id="app" class="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden p-4 min-[1800px]:gap-4 min-[1800px]:p-5">
+
+  <!-- ===================== TOP BAR ===================== -->
+  <header class="flex min-w-0 items-stretch gap-4 rounded-card border border-line bg-surface px-4 py-3">
+    <!-- brand + scenario picker (stacked to leave room for the funnel) -->
+    <div class="flex shrink-0 flex-col justify-center gap-2">
+      <div class="flex items-center gap-2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4l2-6 3 12 3-9 2 3h6" stroke="#F5B83D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="text-lg font-extrabold tracking-tight">Signal in the Noise</span>
+        <span class="text-xs text-ink-faint">· SOC-in-a-box for lean teams</span>
+      </div>
+      <div class="flex rounded-lg border border-line bg-canvas p-0.5 text-sm whitespace-nowrap" role="radiogroup" aria-label="Scenario">
+        <button data-scn="cred-stuffing" class="scn rounded-md px-3 py-1.5 font-medium">Cred Stuffing → Exfil</button>
+        <button data-scn="api-key-abuse" class="scn rounded-md px-3 py-1.5 font-medium">API Key → PrivEsc</button>
+        <button data-scn="normal" class="scn rounded-md px-3 py-1.5 font-medium">Normal Traffic</button>
+        <button class="rounded-md border border-dashed border-line px-3 py-1.5 font-medium text-ink-muted hover:border-ai hover:text-ai">⇪ Upload…</button>
+      </div>
+    </div>
+    <div class="flex shrink-0 items-center">
+      <button id="simulate" class="h-14 whitespace-nowrap rounded-lg bg-ink px-5 text-lg font-bold text-canvas transition hover:brightness-90 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-faint">▶ Simulate Attack</button>
+    </div>
+
+    <!-- funnel -->
+    <div class="flex min-w-0 flex-1 flex-col justify-center gap-1.5 border-l border-line pl-4">
+      <div class="flex items-end gap-3 whitespace-nowrap">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Raw logs</div>
+          <div id="f-raw" class="text-[2.25rem] leading-none font-bold tabular-nums min-[1800px]:text-num">—</div>
+        </div>
+        <div class="pb-1 text-xl text-ink-faint">→</div>
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Flagged</div>
+          <div id="f-flag" class="text-[2.25rem] leading-none font-bold tabular-nums text-signal min-[1800px]:text-num">—</div>
+        </div>
+        <div class="pb-1 text-xl text-ink-faint">→</div>
+        <div>
+          <div id="f-chain-label" class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Attack chains</div>
+          <div id="f-chain" class="text-[2.25rem] leading-none font-bold tabular-nums min-[1800px]:text-num">—</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="h-1.5 w-full max-w-md overflow-hidden rounded-full bg-canvas">
+          <div id="f-bar" class="h-full rounded-full bg-noise transition-[width,background-color] duration-[600ms] ease-out" style="width:0%"></div>
+        </div>
+        <span id="f-drop" class="shrink-0 font-mono text-xs text-ink-muted"></span>
+      </div>
+      <div id="f-time" class="truncate font-mono text-xs text-ink-muted">&nbsp;</div>
+    </div>
+
+    <!-- economics badge -->
+    <div id="econ" class="flex w-[19rem] shrink-0 flex-col justify-center gap-1 rounded-lg border border-ai/40 bg-ai-bg px-3 py-2 min-[1800px]:w-[22rem]" hidden>
+      <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-ai">
+        <span>Noise-Shield economics</span><span class="normal-case tracking-normal text-ink-faint" title="Haiku pricing, source date in DETECTION.md">est. ⓘ</span>
+      </div>
+      <div class="text-sm text-ink-muted"><span class="line-through decoration-breach/70">Without filter: <b id="econ-raw" class="tabular-nums">1,240</b> logs → AI · ~$0.41 · ~18 s</span></div>
+      <div id="econ-with" class="text-base font-semibold leading-snug text-ai"></div>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN 3 COLUMNS ===================== -->
+  <main class="grid min-h-0 grid-cols-[440px_minmax(0,1fr)_380px] gap-3 min-[1800px]:grid-cols-[30fr_42fr_28fr] min-[1800px]:gap-4">
+
+    <!-- LEFT: log feed -->
+    <section class="flex min-h-0 flex-col rounded-card border border-line bg-surface">
+      <div class="flex items-center justify-between border-b border-line px-3 py-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Log stream</span>
+          <span id="feed-count" class="font-mono text-xs text-ink-faint">0</span>
+          <span id="follow" class="rounded-full bg-contained-bg px-2 py-0.5 font-mono text-xs font-semibold text-contained" hidden>Following 203.0.113.7</span>
+        </div>
+        <div class="flex rounded-md border border-line bg-canvas p-0.5 text-xs font-semibold">
+          <button data-mode="raw" class="mode rounded px-2.5 py-1">Raw</button>
+          <button data-mode="signal" class="mode rounded px-2.5 py-1">Signal</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-[4.6rem_8.2rem_minmax(0,1fr)_auto] gap-x-2 border-b border-line px-3 py-1 font-mono text-[0.6875rem] uppercase text-ink-faint">
+        <span>time</span><span>ip</span><span>request</span><span>status</span>
+      </div>
+      <div id="feed" class="min-h-0 flex-1 overflow-y-auto"></div>
+      <div id="feed-empty" class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-ink-muted">
+        <div class="text-3xl text-ink-faint">≋</div>
+        <div>Press <b class="text-ink">Simulate Attack</b> to replay 1,240 logs</div>
+      </div>
+    </section>
+
+    <!-- CENTER: storyboard -->
+    <section class="flex min-h-0 flex-col rounded-card border border-line bg-surface">
+      <div class="flex items-center justify-between border-b border-line px-4 py-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Attack storyboard</span>
+        <span id="ai-tag" class="font-mono text-xs text-ink-muted" hidden>● cached · 4 ms</span>
+      </div>
+      <div class="min-h-0 flex-1 overflow-y-auto p-4">
+
+        <!-- empty (idle / streaming) -->
+        <div data-show="idle streaming" class="flex h-full flex-col items-center justify-center gap-3 text-center text-ink-muted">
+          <div class="flex items-center gap-2 opacity-40">
+            <span class="h-10 w-24 rounded-card border-2 border-dashed border-line"></span><span>→</span>
+            <span class="h-10 w-24 rounded-card border-2 border-dashed border-line"></span><span>→</span>
+            <span class="h-10 w-24 rounded-card border-2 border-dashed border-line"></span>
+          </div>
+          <div class="text-lg font-semibold text-ink">No chains yet</div>
+          <div class="max-w-sm text-sm">Correlated attack steps appear here as a story, one card per step.</div>
+        </div>
+
+        <!-- analyzing skeleton -->
+        <div data-show="analyzing" class="flex flex-col gap-3">
+          <div class="shimmer h-24 rounded-card"></div>
+          <div class="shimmer h-20 rounded-card"></div>
+          <div class="shimmer h-20 rounded-card"></div>
+          <div class="text-center font-mono text-sm text-ai">Stage 1 found 1 chain · asking Stage 2 for impact…</div>
+        </div>
+
+        <!-- chain (active-breach / contained) -->
+        <div data-show="active-breach contained" id="chain" class="flex flex-col gap-3">
+          <div class="relative rounded-card border border-line bg-surface-2 p-4 animate-card-in">
+            <div id="stamp" class="absolute right-4 top-4 rotate-[-4deg] rounded border-2 border-contained px-2 py-0.5 text-sm font-extrabold uppercase tracking-wider text-contained" hidden>Contained 14:02:31</div>
+            <div class="flex items-start gap-4">
+              <div id="risk" class="grid h-20 w-20 shrink-0 place-items-center rounded-full" style="background:conic-gradient(var(--color-breach) 92%, var(--color-line) 0)">
+                <div class="grid h-16 w-16 place-items-center rounded-full bg-surface-2 text-center">
+                  <div><div class="text-2xl font-extrabold leading-none tabular-nums">92</div><div class="text-[0.625rem] font-semibold uppercase text-ink-muted">risk</div></div>
+                </div>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Chain 1 · 3 steps · 203.0.113.7 · j.doe</div>
+                <div class="text-xl font-semibold">Credential stuffing → Data exfiltration</div>
+                <div class="mt-2 flex flex-wrap gap-1.5">
+                  <span class="rounded-full bg-ai-bg px-2 py-0.5 font-mono text-xs text-ai">T1110.004 Credential Stuffing</span>
+                  <span class="rounded-full bg-ai-bg px-2 py-0.5 font-mono text-xs text-ai">T1078 Valid Accounts</span>
+                  <span class="rounded-full bg-ai-bg px-2 py-0.5 font-mono text-xs text-ai">T1567 Exfiltration Over Web Service</span>
+                </div>
+              </div>
+            </div>
+            <p class="mt-3 text-base leading-relaxed text-ink">An attacker tried hundreds of leaked passwords from one IP, got into <b>j.doe</b>'s account, and within minutes pulled a full customer export. Treat the account as compromised and assume the exported records have left the building.</p>
+          </div>
+
+          <div class="ml-10 h-3 w-0.5 bg-signal/60"></div>
+          <article class="step flex gap-3 rounded-card border border-line border-l-4 border-l-signal bg-surface-2 p-3 animate-card-in" style="animation-delay:150ms">
+            <div class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-signal font-extrabold text-canvas">1</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-2"><h3 class="text-lg font-semibold">Credential stuffing</h3><span class="font-mono text-xs text-ink-faint">14:01:02</span></div>
+              <p class="text-sm text-ink-muted">412 failed logins from 203.0.113.7 across 380 usernames in 60 s.</p>
+              <details class="mt-1 group">
+                <summary class="cursor-pointer text-sm font-semibold text-signal">Show 412 linked logs <span class="group-open:hidden">▾</span><span class="hidden group-open:inline">▴</span></summary>
+                <div class="mt-2 rounded bg-canvas p-2 font-mono text-xs leading-6 text-ink-muted">
+                  <div>14:01:02.114 203.0.113.7 POST /login <span class="text-breach">401</span> user=a.kim</div>
+                  <div>14:01:02.188 203.0.113.7 POST /login <span class="text-breach">401</span> user=m.lee</div>
+                  <div>14:01:02.240 203.0.113.7 POST /login <span class="text-breach">401</span> user=j.doe</div>
+                  <div class="text-ink-faint">+409 more</div>
+                </div>
+              </details>
+            </div>
+            <span class="self-start rounded bg-canvas px-1.5 py-0.5 font-mono text-[0.6875rem] text-ink-faint">R1</span>
+          </article>
+          <div class="ml-10 h-3 w-0.5 bg-signal/60"></div>
+          <article class="step flex gap-3 rounded-card border border-line border-l-4 border-l-signal bg-surface-2 p-3 animate-card-in" style="animation-delay:300ms">
+            <div class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-signal font-extrabold text-canvas">2</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-2"><h3 class="text-lg font-semibold">Login from new IP</h3><span class="font-mono text-xs text-ink-faint">14:01:47</span></div>
+              <p class="text-sm text-ink-muted">j.doe logged in successfully from 203.0.113.7, an IP never seen for this user.</p>
+              <details class="mt-1"><summary class="cursor-pointer text-sm font-semibold text-signal">Show 1 linked log ▾</summary></details>
+            </div>
+            <span class="self-start rounded bg-canvas px-1.5 py-0.5 font-mono text-[0.6875rem] text-ink-faint">R2</span>
+          </article>
+          <div class="ml-10 h-3 w-0.5 bg-signal/60"></div>
+          <article class="step flex gap-3 rounded-card border border-line border-l-4 border-l-breach bg-surface-2 p-3 animate-card-in" style="animation-delay:450ms">
+            <div class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-breach font-extrabold text-canvas">3</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-2"><h3 class="text-lg font-semibold">Bulk export</h3><span class="font-mono text-xs text-ink-faint">14:02:05</span></div>
+              <p class="text-sm text-ink-muted">3 calls to /api/export?all=1 by j.doe returned 48 MB in 20 s, 60× this account's normal volume.</p>
+              <details class="mt-1"><summary class="cursor-pointer text-sm font-semibold text-signal">Show 3 linked logs ▾</summary></details>
+            </div>
+            <span class="self-start rounded bg-canvas px-1.5 py-0.5 font-mono text-[0.6875rem] text-ink-faint">R3</span>
+          </article>
+        </div>
+
+        <!-- all clear -->
+        <div data-show="all-clear" class="flex h-full flex-col items-center justify-center gap-4 rounded-card border-2 border-contained/60 bg-contained-bg/60 p-8 text-center animate-card-in">
+          <svg width="72" height="72" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" stroke="#2FD27A" stroke-width="2"/><path d="M8 12l3 3 5-6" stroke="#2FD27A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div class="text-4xl font-extrabold uppercase tracking-wide text-contained">All clear</div>
+          <div class="text-xl font-semibold">1,000 benign events analysed · 0 flagged · 0 chains</div>
+          <div class="text-lg text-ink-muted"><b class="text-contained">0 false positives</b> on 100% normal traffic</div>
+          <div class="rounded-full bg-canvas px-3 py-1 font-mono text-sm text-ink-muted">AI not called · $0.000 est.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: containment drawer -->
+    <aside class="flex min-h-0 flex-col rounded-card border border-line bg-surface">
+      <div class="border-b border-line px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Containment</div>
+      <div class="flex flex-col gap-3 p-4 pb-0">
+        <div id="badge" class="flex h-16 items-center justify-center gap-3 rounded-card text-badge font-bold uppercase tracking-wide transition-colors duration-[400ms]">
+          <span id="badge-icon">○</span><span id="badge-text">Standby</span>
+        </div>
+        <button id="contain" class="h-14 w-full rounded-card text-lg font-bold transition-colors duration-[400ms]" hidden>Contain Threat</button>
+      </div>
+      <div class="min-h-0 flex-1 overflow-y-auto p-4 pt-3">
+        <div data-show="idle streaming analyzing" class="pt-2 text-center text-sm text-ink-faint">Response actions unlock when a chain is detected.</div>
+        <div data-show="all-clear" class="pt-2 text-center text-sm text-ink-muted">No action needed. Nothing was sent to the AI.</div>
+
+        <div data-show="contained" class="mb-3 flex items-center justify-between rounded-card border border-contained/40 bg-contained-bg px-4 py-3">
+          <span class="text-sm font-semibold uppercase tracking-wider text-contained">Blocked requests</span>
+          <span id="blocked" class="text-4xl font-extrabold tabular-nums text-contained">0</span>
+        </div>
+
+        <div data-show="active-breach contained" class="flex flex-col gap-3">
+          <div>
+            <div class="mb-1 flex items-center justify-between"><span class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Nginx block rule</span><button class="copy rounded px-2 py-0.5 text-xs font-semibold text-ai hover:bg-ai-bg">Copy</button></div>
+            <pre class="overflow-x-auto rounded bg-canvas p-2.5 font-mono text-sm leading-snug text-ink">deny 203.0.113.7;  # sitn chain-1</pre>
+          </div>
+          <div>
+            <div class="mb-1 flex items-center justify-between"><span class="text-xs font-semibold uppercase tracking-wider text-ink-muted">WAF rule</span><button class="copy rounded px-2 py-0.5 text-xs font-semibold text-ai hover:bg-ai-bg">Copy</button></div>
+            <pre class="overflow-x-auto rounded bg-canvas p-2.5 font-mono text-sm leading-snug text-ink">SecRule REMOTE_ADDR "@ipMatch 203.0.113.7" \
+  "id:900101,phase:1,deny,status:403"</pre>
+          </div>
+          <div>
+            <div class="mb-1 flex items-center justify-between"><span class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Revoke sessions</span><button class="copy rounded px-2 py-0.5 text-xs font-semibold text-ai hover:bg-ai-bg">Copy</button></div>
+            <pre class="overflow-x-auto rounded bg-canvas p-2.5 font-mono text-sm leading-snug text-ink">app-admin sessions revoke --user j.doe --all</pre>
+          </div>
+          <button class="h-11 rounded-card border border-line bg-surface-2 font-semibold hover:border-ai hover:text-ai">⇩ Download incident report (.md)</button>
+          <div>
+            <div class="mb-1 text-xs font-semibold uppercase tracking-wider text-ink-muted">Audit log</div>
+            <ol id="audit" class="flex flex-col gap-1 font-mono text-xs text-ink-muted"></ol>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+// ---------- illustrative synthetic data ----------
+const NOISE_PATHS = ['/api/products','/api/cart','/static/app.js','/api/search?q=shoes','/health','/api/orders/1182','/img/hero.webp','/api/profile'];
+const NOISE_IPS = ['198.51.100.14','198.51.100.27','192.0.2.41','192.0.2.88','198.51.100.203','192.0.2.150'];
+const ATK = '203.0.113.7';
+let clock = Date.UTC(2026,11,8,14,1,0);
+const fmt = t => new Date(t).toISOString().slice(11,23);
+function noiseRow(){ clock += 40 + Math.random()*60; return {t:clock, ip:NOISE_IPS[Math.random()*6|0], m:Math.random()<.8?'GET':'POST', p:NOISE_PATHS[Math.random()*8|0], s:Math.random()<.95?200:304, v:'noise'}; }
+function attackRows(){ return [
+  {ip:ATK,m:'POST',p:'/login',s:401,v:'attacker'},{ip:ATK,m:'POST',p:'/login',s:401,v:'attacker'},
+  {ip:ATK,m:'POST',p:'/login',s:200,v:'attacker'},{ip:ATK,m:'GET',p:'/api/export?all=1',s:200,v:'attacker'} ]; }
+
+// ---------- state ----------
+let state = 'idle', scenario = 'cred-stuffing', mode = 'raw', blocked = 0, timers = [];
+const $ = s => document.querySelector(s), feed = $('#feed');
+function clearTimers(){ timers.forEach(t=>{clearTimeout(t);clearInterval(t);cancelAnimationFrame(t)}); timers=[]; }
+
+function rowEl(r, anim=true){
+  const d = document.createElement('div');
+  d.dataset.v = r.v;
+  const bar = {noise:'border-l-transparent', signal:'border-l-signal', attacker:'border-l-breach', blocked:'border-l-contained'}[r.v];
+  d.className = `grid grid-cols-[4.6rem_8.2rem_minmax(0,1fr)_auto] items-center gap-x-2 border-l-4 ${bar} px-3 h-7 font-mono text-sm tabular-nums ${r.v==='blocked'?'animate-blocked-flash':(anim?'animate-row-in':'')} ${r.v==='noise'?'text-noise':'text-ink'}`;
+  let chip = `<span class="${r.v==='noise'?'text-noise':'text-ink-muted'}">${r.s}</span>`;
+  if (r.v==='attacker') chip = `<span class="rounded bg-breach-bg px-1.5 text-xs font-bold text-breach">${r.s} ${r.s===200?'OK':''}</span>`;
+  if (r.v==='blocked') chip = `<span class="rounded bg-contained-bg px-1.5 text-xs font-bold text-contained">403 BLOCKED</span>`;
+  if (r.v==='signal') chip = `<span class="rounded bg-signal-bg px-1.5 text-xs font-bold text-signal">${r.s}</span>`;
+  d.innerHTML = `<span>${fmt(r.t).slice(0,8)}</span><span class="truncate">${r.ip}</span><span class="truncate"><span class="${r.v==='noise'?'':'text-ink-muted'}">${r.m}</span> ${r.p}</span>${chip}`;
+  return d;
+}
+function pushRow(r, anim=true){ feed.prepend(rowEl(r, anim)); while (feed.children.length > 150) feed.lastChild.remove(); applyMode(); }
+function applyMode(){
+  document.querySelectorAll('.mode').forEach(b=>b.className = `mode rounded px-2.5 py-1 ${b.dataset.mode===mode?'bg-surface-2 text-ink':'text-ink-faint'}`);
+  for (const el of feed.children) el.hidden = mode==='signal' && el.dataset.v==='noise';
+}
+function fill(n, withAttack){
+  feed.innerHTML=''; clock = Date.UTC(2026,11,8,14,1,0);
+  for (let i=0;i<n;i++){ const r = noiseRow(); if (withAttack && i%9===4) Object.assign(r, attackRows()[i%4], {t:r.t}); pushRow(r, false); }
+}
+
+const countUp = (el, to, ms=600, suffix='') => { const t0 = performance.now(); const tick = now => { const k = Math.min(1,(now-t0)/ms); el.textContent = Math.round(to*k).toLocaleString('en-US')+suffix; if (k<1) timers.push(requestAnimationFrame(tick)); }; timers.push(requestAnimationFrame(tick)); };
+
+const BADGE = {
+  'idle':['○','Standby','bg-surface-2 text-ink-muted'],
+  'streaming':['◌','Ingesting','bg-ai-bg text-ai'],
+  'analyzing':['◌','Analyzing','bg-ai-bg text-ai'],
+  'active-breach':['⚠','Active breach','bg-breach text-canvas animate-breach-pulse'],
+  'contained':['✓','Contained','bg-contained text-canvas'],
+  'all-clear':['✓','All clear','border-2 border-contained text-contained bg-contained-bg'],
+};
+
+function render(){
+  const benign = scenario==='normal';
+  document.querySelectorAll('[data-show]').forEach(el => el.hidden = !el.dataset.show.split(' ').includes(state));
+  document.querySelectorAll('.scn').forEach(b => b.className = `scn rounded-md px-3 py-1.5 font-medium ${b.dataset.scn===scenario?'bg-surface-2 text-ink':'text-ink-muted hover:text-ink'}`);
+  const [ic, tx, cls] = BADGE[state];
+  $('#badge').className = `flex h-16 items-center justify-center gap-3 rounded-card text-badge font-bold uppercase tracking-wide transition-colors duration-[400ms] ${cls}`;
+  $('#badge-icon').textContent = ic; $('#badge-text').textContent = tx;
+
+  const sim = $('#simulate');
+  sim.disabled = state==='streaming' || state==='analyzing';
+  sim.textContent = state==='streaming' ? 'Replaying…' : state==='analyzing' ? 'Analyzing…' : (benign ? '▶ Run Stress Test' : '▶ Simulate Attack');
+
+  const c = $('#contain');
+  c.hidden = !['analyzing','active-breach','contained'].includes(state);
+  c.disabled = state!=='active-breach';
+  c.className = 'h-14 w-full rounded-card text-lg font-bold transition-colors duration-[400ms] ' + (
+    state==='active-breach' ? 'bg-breach text-canvas hover:brightness-110' :
+    state==='contained' ? 'border-2 border-contained text-contained' : 'bg-surface-2 text-ink-faint');
+  c.textContent = state==='contained' ? 'Contained ✓' : 'Contain Threat';
+
+  $('#feed-empty').hidden = state!=='idle'; feed.hidden = state==='idle';
+  $('#follow').hidden = state!=='contained';
+  $('#econ').hidden = !['active-breach','contained','all-clear'].includes(state);
+  $('#econ-with').innerHTML = benign ? 'With rule engine: <span class="tabular-nums">0</span> events<br>AI not called · $0.000' : 'With rule engine: <span class="tabular-nums">3</span> events → AI<br>~$0.002 · ~1.1 s';
+  $('#econ-raw').textContent = benign ? '1,000' : '1,240';
+  $('#ai-tag').hidden = !['active-breach','contained'].includes(state);
+  $('#stamp').hidden = state!=='contained';
+  $('#chain').classList.toggle('opacity-60', state==='contained');
+  $('#chain').classList.toggle('saturate-50', state==='contained');
+  $('#feed-count').textContent = state==='idle' ? '0' : (benign?'1,000':'1,240');
+
+  // funnel
+  const raw = benign ? 1000 : 1240, flag = benign ? 0 : 16, chains = benign ? 0 : 1;
+  const done = ['active-breach','contained','all-clear'].includes(state);
+  const chainEl = $('#f-chain');
+  chainEl.className = 'text-[2.25rem] leading-none font-bold tabular-nums min-[1800px]:text-num ' + (state==='active-breach' ? 'text-breach' : (state==='contained'||state==='all-clear') ? 'text-contained' : 'text-ink');
+  if (!done){ $('#f-chain-label').textContent='Attack chains'; $('#f-chain-label').className='text-xs font-semibold uppercase tracking-wider text-ink-muted'; }
+  if (state==='idle'){ ['#f-raw','#f-flag','#f-chain'].forEach(s=>$(s).textContent='—'); $('#f-drop').textContent=''; $('#f-bar').style.width='0%'; $('#f-time').innerHTML='&nbsp;'; }
+  if (state==='streaming'){ $('#f-flag').textContent='—'; chainEl.textContent='—'; $('#f-drop').textContent=''; $('#f-bar').className='h-full rounded-full bg-noise transition-[width,background-color] duration-[600ms] ease-out'; $('#f-time').innerHTML='&nbsp;'; }
+  if (state==='analyzing' || done){
+    $('#f-raw').textContent = raw.toLocaleString('en-US');
+    $('#f-drop').textContent = `${benign?'100.0':'98.7'}% dropped`;
+    $('#f-bar').className = `h-full rounded-full transition-[width,background-color] duration-[600ms] ease-out ${benign?'bg-contained':'bg-signal'}`;
+    requestAnimationFrame(()=> $('#f-bar').style.width = benign ? '1.5%' : Math.max(flag/raw*100,1.5)+'%');
+  }
+  if (state==='analyzing'){ countUp($('#f-flag'), flag); chainEl.textContent='…'; $('#f-time').innerHTML='Stage 1: <b class="text-ink">9 ms</b> → Stage 2: <span class="text-ai">…</span>'; }
+  if (done){
+    $('#f-flag').textContent = flag;
+    chainEl.textContent = chains;
+    const lab = $('#f-chain-label'); lab.textContent = state==='contained' ? 'Contained' : state==='all-clear' ? 'Chains' : 'Active chain';
+    lab.className = 'text-xs font-semibold uppercase tracking-wider ' + (state==='active-breach' ? 'text-breach' : 'text-contained');
+    $('#f-time').innerHTML = benign ? 'Stage 1: <b class="text-ink">7 ms</b> → Stage 2: <span class="text-ink-faint">skipped (no chains)</span>' : 'Stage 1: <b class="text-ink">9 ms</b> → Stage 2: <b class="text-ai">4 ms</b> · cached';
+  }
+  applyMode();
+}
+
+function audit(action, actor='analyst'){
+  const li = document.createElement('li');
+  li.className='flex gap-2 animate-row-in';
+  li.innerHTML = `<span class="text-ink-faint">${new Date().toTimeString().slice(0,8)}</span><span class="rounded bg-surface-2 px-1 text-ink-faint">${actor}</span><span class="text-ink">${action}</span>`;
+  $('#audit').prepend(li);
+}
+
+function go(s){
+  clearTimers(); state = s;
+  const benign = scenario==='normal';
+  if (s==='idle'){ feed.innerHTML=''; $('#audit').innerHTML=''; mode='raw'; }
+  if (s==='streaming'){ mode='raw'; startDrip(); }
+  if (['analyzing','active-breach','contained','all-clear'].includes(s) && feed.children.length < 20) fill(150, !benign);
+  if (s==='active-breach' && !$('#audit').children.length) audit('Chain chain-1 detected (risk 92)','system');
+  if (s==='all-clear') { scenario='normal'; mode='raw'; fill(150,false); }
+  if (s==='contained'){ mode='signal'; blocked=0; $('#blocked').textContent='0'; if ($('#audit').children.length<2){ audit('Contain Threat · 203.0.113.7 blocked, j.doe sessions revoked'); } startBlockedStream(); }
+  render();
+}
+
+function startDrip(){
+  feed.innerHTML=''; clock = Date.UTC(2026,11,8,14,1,0);
+  const total = scenario==='normal' ? 1000 : 1240, frames = 2500/16, batch = Math.ceil(total/frames);
+  let n = 0; const cnt = $('#feed-count');
+  const tick = () => {
+    for (let i=0;i<batch && n<total;i++,n++){ const r = noiseRow(); if (scenario!=='normal' && n%37===5) Object.assign(r, attackRows()[n%4], {t:r.t}); pushRow(r, false); }
+    cnt.textContent = n.toLocaleString('en-US'); $('#f-raw').textContent = n.toLocaleString('en-US');
+    $('#f-bar').style.width = (n/total*100)+'%';
+    if (n<total) timers.push(requestAnimationFrame(tick));
+    else timers.push(setTimeout(()=>{ state='analyzing'; render(); timers.push(setTimeout(()=>{ state = scenario==='normal'?'all-clear':'active-breach'; if (state==='active-breach') audit('Chain chain-1 detected (risk 92)','system'); render(); }, 1400)); }, 200));
+  };
+  timers.push(requestAnimationFrame(tick));
+}
+
+function startBlockedStream(){
+  let k = 0;
+  const iv = setInterval(()=>{
+    clock += 800;
+    pushRow({t:clock, ip:ATK, m:k%3?'POST':'GET', p:k%3?'/login':'/api/export?all=1', s:403, v:'blocked'});
+    blocked++; $('#blocked').textContent = blocked;
+    if (++k >= 19) clearInterval(iv);           // 15 s / 800 ms
+  }, 800);
+  timers.push(iv);
+}
+
+// ---------- wiring ----------
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (b.dataset.go!=='all-clear' && scenario==='normal' && b.dataset.go!=='idle' && b.dataset.go!=='streaming') scenario='cred-stuffing'; go(b.dataset.go); });
+document.querySelectorAll('.scn').forEach(b => b.onclick = () => { if (state==='streaming'||state==='analyzing') return; scenario=b.dataset.scn; go('idle'); });
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => { mode=b.dataset.mode; applyMode(); });
+document.querySelectorAll('.copy').forEach(b => b.onclick = () => { navigator.clipboard?.writeText(b.parentElement.nextElementSibling.textContent); b.textContent='Copied ✓'; setTimeout(()=>b.textContent='Copy',1500); });
+$('#simulate').onclick = () => { $('#audit').innerHTML=''; go('streaming'); };
+$('#contain').onclick = () => { if (state!=='active-breach') return; $('#contain').textContent='Containing…'; setTimeout(()=>go('contained'),300); };
+$('#play').onclick = () => { scenario='cred-stuffing'; $('#audit').innerHTML=''; go('streaming'); };
+addEventListener('keydown', e => {
+  const map = {'1':'idle','2':'streaming','3':'analyzing','4':'active-breach','5':'contained','6':'all-clear'};
+  if (map[e.key]) document.querySelector(`[data-go="${map[e.key]}"]`).click();
+  if (e.key==='p'||e.key==='P') $('#play').click();
+  if (e.key==='c'||e.key==='C') $('#contain').click();
+});
+go('idle');
+</script>
+</body>
+</html>

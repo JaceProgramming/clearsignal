@@ -66,8 +66,6 @@ button:disabled { cursor: not-allowed; }
   .app { gap: 1rem; padding: 1.25rem; }
   .cols { grid-template-columns: minmax(0, 30fr) minmax(0, 42fr) minmax(0, 28fr); gap: 1rem; }
 }
-.narrow-note { display: none; background: var(--color-signal-bg); color: var(--color-signal); text-align: center; padding: .5rem; font-size: .875rem; }
-@media (max-width: 1279px) { .narrow-note { display: block; } }
 
 .panel { min-height: 0; display: flex; flex-direction: column; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .875rem; border-bottom: 1px solid var(--color-line); min-height: 2.5rem; }
@@ -213,5 +211,66 @@ pre.code { margin: 0; padding: .625rem; border-radius: .25rem; background: var(-
 
 
 .toast { position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 60; padding: .5rem 1rem; border-radius: .5rem; background: var(--color-surface-2); border: 1px solid var(--color-line); font-size: .875rem; }
+/* ---------- narrow screens (tablet and phone) ----------
+   Below 1280px the three fixed columns no longer fit, so the page scrolls:
+   top bar, then storyboard and containment (side by side on tablets),
+   then the log feed in a fixed-height scroll box. */
+@media (max-width: 1279px) {
+  .app { height: auto; min-height: 100dvh; overflow: visible; padding: .75rem; }
+  .topbar { flex-wrap: wrap; }
+  .funnel { flex-basis: 24rem; }
+  .econ { flex: 1 1 21rem; width: auto; }
+  .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); grid-template-areas: "story drawer" "feed feed"; }
+  .cols > [aria-label="Log stream"] { grid-area: feed; height: 32rem; }
+  .cols > [aria-label="Attack storyboard"] { grid-area: story; }
+  .cols > [aria-label="Containment"] { grid-area: drawer; }
+  .cols > [aria-label="Attack storyboard"] .panel-body, .cols > [aria-label="Containment"] .panel-body { overflow: visible; }
+  .empty { padding: 2rem 1rem; }
+  /* rule id moves under the step text so the text keeps the full width */
+  .step { flex-wrap: wrap; row-gap: .375rem; }
+  .step > div:not(.n) { flex: 1 1 calc(100% - 2.75rem) !important; /* beats the inline flex: 1 */ }
+  .step .rule { margin-left: 2.75rem; }
+}
+@media (max-width: 767px) {
+  .app { gap: .625rem; padding: .5rem; }
+  .topbar { flex-direction: column; gap: .75rem; padding: .75rem; }
+  .brand { flex-wrap: wrap; white-space: normal; row-gap: 0; }
+  .brand span { display: none; }
+  .seg:not(.small) { display: grid; grid-template-columns: 1fr 1fr; gap: .125rem; white-space: normal; }
+  .seg:not(.small) button { min-height: 2.75rem; padding: .375rem .5rem; line-height: 1.2; }
+  .seg .upload { margin-left: 0; }
+  .sim-col .btn-sim, .btn-sim { width: 100%; }
+  .funnel { flex-basis: auto; padding: .75rem 0 0; border-left: 0; border-top: 1px solid var(--color-line); }
+  .funnel-row { gap: .5rem; justify-content: space-between; }
+  .funnel-num { font-size: 1.75rem; }
+  .funnel-arrow { font-size: 1rem; }
+  .funnel-time { white-space: normal; }
+  .econ { flex: none; width: 100%; }
+  .econ-row { white-space: normal; }
+  .cols { grid-template-columns: minmax(0, 1fr); grid-template-areas: "story" "drawer" "feed"; gap: .625rem; }
+  .cols > [aria-label="Log stream"] { height: 26rem; }
+  .seg.small button { min-height: 2.25rem; }
+  .feed-cols, .row { grid-template-columns: 3.9rem 6.6rem minmax(0, 1fr) auto; column-gap: .375rem; padding-left: .5rem; padding-right: .5rem; }
+  .row { font-size: .75rem; height: 1.75rem; }
+  .chip { font-size: .6875rem; }
+  .story { padding: .625rem; }
+  .chain-head { padding: .75rem; }
+  .chain-top { gap: .75rem; }
+  .dial { width: 4rem; height: 4rem; } .dial > div { width: 3.125rem; height: 3.125rem; } .dial b { font-size: 1.25rem; }
+  .chain-title { font-size: 1.0625rem; }
+  .stamp { position: static; display: inline-block; transform: none; margin-bottom: .5rem; font-size: .75rem; }
+  .panel-head { flex-wrap: wrap; row-gap: .375rem; padding-top: .375rem; padding-bottom: .375rem; }
+  .step h3 { font-size: 1rem; }
+  .expand { min-height: 2.25rem; }
+  .allclear { padding: 1.25rem .75rem; }
+  .allclear h2 { font-size: 1.75rem; }
+  .allclear .big { font-size: 1rem; }
+  .allclear .decoys { grid-template-columns: minmax(0, 1fr); }
+  .badge { height: 3.5rem; font-size: 1.25rem; }
+  .copy { min-height: 2rem; }
+  .audit li { grid-template-columns: auto 1fr; }
+  .audit li .act { grid-column: 1 / -1; }
+}
+
 .demo * { scrollbar-width: none; }
 .demo *::-webkit-scrollbar { display: none; }

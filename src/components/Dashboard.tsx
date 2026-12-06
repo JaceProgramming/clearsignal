@@ -30,7 +30,6 @@ export function Dashboard() {
 
   return (
     <>
-      <div className="narrow-note">Best viewed at ≥1280px wide</div>
       <div className="app">
         <TopBar inc={inc} />
         <main className="cols">

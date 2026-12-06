@@ -58,3 +58,22 @@ export function localDescribeWatch(h: RuleHit): { headline: string; detail: stri
     : `${plural(count, "request")} linked to ${who}. Nothing else happened, so we are only watching.`;
   return { headline, detail };
 }
+
+/** Round 3.1: short titles (at most 32 characters) until respond's describeChain/describeWatch return `title`. */
+const TITLE_BY_SEQ: Record<string, string> = {
+  "R1>R2>R3": "Account break-in and data theft",
+  "R4>R5>R3": "Leaked key misused",
+  "R6>R7": "Website scan and break-in attempt",
+};
+export function localChainTitle(c: AttackChain): string {
+  const seq = c.steps.map((s) => s.rule.slice(0, 2)).join(">");
+  if (TITLE_BY_SEQ[seq]) return TITLE_BY_SEQ[seq];
+  const rules = new Set(c.steps.map((s) => s.rule));
+  if (rules.has("R2_SUSPICIOUS_LOGIN") || rules.has("R1_CRED_STUFFING")) return rules.has("R3_BULK_EXPORT") ? TITLE_BY_SEQ["R1>R2>R3"] : "Account break-in";
+  if (rules.has("R4_KEY_ABUSE")) return TITLE_BY_SEQ["R4>R5>R3"];
+  if (rules.has("R6_PATH_SCAN") || rules.has("R7_INJECTION")) return TITLE_BY_SEQ["R6>R7"];
+  return LOCAL_RULE_PLAIN[c.steps[0]?.rule ?? "R1_CRED_STUFFING"];
+}
+export function localWatchTitle(h: RuleHit): string {
+  return LOCAL_RULE_PLAIN[h.rule];
+}

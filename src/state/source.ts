@@ -14,7 +14,9 @@ import { buildReport } from "@/respond/report";
 import { attackerStream } from "@/respond/attackerStream";
 import { mockAttackerStream, mockDataset } from "@/mocks/data";
 import { fallbackReport } from "./report";
-import { localDescribeChain, localDescribeWatch } from "./plain";
+import { localChainTitle, localDescribeChain, localDescribeWatch, localWatchTitle } from "./plain";
+import { POLICY } from "@/respond/policy";
+export { POLICY };
 import { decide as policyDecide } from "@/respond/policy";
 import { describeChain as plainChain, describeWatch as plainWatch } from "@/respond/plain";
 import { watchHits as engineWatchHits } from "@/engine/explain";
@@ -116,14 +118,19 @@ export function decide(a: Pick<AiAssessment, "riskScore"> | undefined): AutoDeci
   return policyDecide(a ?? { riskScore: 0 });
 }
 
-export function describeChain(chain: AttackChain, assessment?: AiAssessment) {
-  const d = plainChain(chain, assessment);
-  return d.headline ? d : localDescribeChain(chain, assessment);
+export interface ChainWords { title: string; headline: string; story: string[]; nextSteps: string[] }
+export interface WatchWords { title: string; headline: string; detail: string }
+
+export function describeChain(chain: AttackChain, assessment?: AiAssessment): ChainWords {
+  const d: Partial<ChainWords> = plainChain(chain, assessment);
+  const base = d.headline ? (d as Omit<ChainWords, "title">) : localDescribeChain(chain, assessment);
+  return { ...base, title: d.title || localChainTitle(chain) };
 }
 
-export function describeWatch(hit: RuleHit) {
-  const d = plainWatch(hit);
-  return d.headline ? d : localDescribeWatch(hit);
+export function describeWatch(hit: RuleHit): WatchWords {
+  const d: Partial<WatchWords> = plainWatch(hit);
+  const base = d.headline ? (d as Omit<WatchWords, "title">) : localDescribeWatch(hit);
+  return { ...base, title: d.title || localWatchTitle(hit) };
 }
 
 export function watchHits(hits: RuleHit[], chains: AttackChain[]): RuleHit[] {

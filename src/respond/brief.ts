@@ -5,6 +5,7 @@ const LABEL: Record<ScenarioId, string> = {
   "cred-stuffing": "Credential stuffing -> data exfiltration",
   "api-key-abuse": "API key abuse -> privilege escalation",
   normal: "Normal traffic",
+  mixed: "Sample log with several attacks",
   upload: "Uploaded logs",
 };
 

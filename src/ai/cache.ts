@@ -8,6 +8,9 @@ export const MITRE = {
   credsInFiles: { id: "T1552.001", name: "Credentials In Files", tactic: "Credential Access" },
   cloudAccounts: { id: "T1078.004", name: "Cloud Accounts", tactic: "Initial Access" },
   accountManip: { id: "T1098", name: "Account Manipulation", tactic: "Persistence" },
+  activeScanning: { id: "T1595", name: "Active Scanning", tactic: "Reconnaissance" },
+  exploitPublicApp: { id: "T1190", name: "Exploit Public-Facing Application", tactic: "Initial Access" },
+  passwordGuessing: { id: "T1110.001", name: "Password Guessing", tactic: "Credential Access" },
 } satisfies Record<string, MitreTag>;
 
 /** MITRE tags per rule, used for chains with no cached entry (uploads). */
@@ -17,6 +20,9 @@ export const RULE_MITRE: Record<RuleId, MitreTag[]> = {
   R3_BULK_EXPORT: [MITRE.exfilWeb],
   R4_KEY_ABUSE: [MITRE.credsInFiles, MITRE.cloudAccounts],
   R5_PRIVESC: [MITRE.accountManip],
+  R6_PATH_SCAN: [MITRE.activeScanning],
+  R7_INJECTION: [MITRE.exploitPublicApp],
+  R8_BRUTE_FORCE: [MITRE.passwordGuessing],
 };
 
 type Cached = Pick<AiAssessment, "impact" | "mitre" | "riskScore">;

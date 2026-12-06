@@ -14,15 +14,24 @@ import { buildReport } from "@/respond/report";
 import { attackerStream } from "@/respond/attackerStream";
 import { mockAttackerStream, mockDataset } from "@/mocks/data";
 import { fallbackReport } from "./report";
+import { localDecide, localDescribeChain, localDescribeWatch, localWatchHits } from "./plain";
+import type { AutoDecision, RuleHit } from "@/types";
 
 export const USE_MOCKS = false;
 
 type Bundled = Exclude<ScenarioId, "upload">;
 
+/** Round 3: the one bundled sample behind "Check my logs". Flips to 'mixed' once the dataset lands. */
+export const SAMPLE: Bundled = "cred-stuffing";
+/** "Try a quiet day". */
+export const QUIET: Bundled = "normal";
+
 export function getEvents(s: Bundled): LogEvent[] {
   if (!USE_MOCKS) {
-    const ev = loadScenario(s);
-    if (ev.length) return ev;
+    try {
+      const ev = loadScenario(s);
+      if (ev?.length) return ev;
+    } catch { /* dataset not there yet: fall through to the mock */ }
   }
   return mockDataset(s).events;
 }
@@ -36,10 +45,15 @@ export function measureStage1(events: LogEvent[], scenario: ScenarioId): number 
   return performance.now() - t;
 }
 
-export async function analyze(scenario: ScenarioId, events: LogEvent[]): Promise<AnalyzeResponse> {
+export interface AnalyzeOpts { pass?: string; autoProtect?: boolean }
+
+export async function analyze(scenario: ScenarioId, events: LogEvent[], opts: AnalyzeOpts = {}): Promise<AnalyzeResponse> {
   if (USE_MOCKS && scenario !== "upload") return mockDataset(scenario).response;
   const body: AnalyzeRequest = { scenario, events };
-  const res = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (opts.pass) headers["x-owner-pass"] = opts.pass;
+  if (opts.autoProtect === false) headers["x-auto-protect"] = "off";
+  const res = await fetch("/api/analyze", { method: "POST", headers, body: JSON.stringify(body) });
   if (!res.ok) throw new Error(`analyze failed: HTTP ${res.status}`);
   return (await res.json()) as AnalyzeResponse;
 }
@@ -82,9 +96,32 @@ export function explain(step: ChainStep, events: LogEvent[]): Evidence {
 }
 export { RULE_CONDITION };
 
-/** H6: scenario A as an Nginx combined access log, built in the browser. */
+/** H6: the bundled sample as an Nginx combined access log, built in the browser. */
 export function sampleAccessLog(): string {
-  return toAccessLog(getEvents("cred-stuffing"));
+  return toAccessLog(getEvents(SAMPLE));
+}
+
+// ---------- Round 3: owner gate, policy, plain words ----------
+/** Password check without a run: empty events, the server answers `unlocked`. */
+export async function checkOwner(pass: string): Promise<boolean> {
+  const res = await analyze("upload", [], { pass });
+  return res.unlocked === true;
+}
+
+export function decide(a: Pick<AiAssessment, "riskScore"> | undefined): AutoDecision {
+  return localDecide(a ?? { riskScore: 0 });
+}
+
+export function describeChain(chain: AttackChain, assessment?: AiAssessment) {
+  return localDescribeChain(chain, assessment);
+}
+
+export function describeWatch(hit: RuleHit) {
+  return localDescribeWatch(hit);
+}
+
+export function watchHits(hits: RuleHit[], chains: AttackChain[]): RuleHit[] {
+  return localWatchHits(hits, chains);
 }
 
 /** H9: plain-text exec summary. */

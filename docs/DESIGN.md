@@ -2,7 +2,7 @@
 
 Owner: `design`. Consumers: the `ui` lane, and `respond` for the user-facing strings it generates.
 Precedence: `docs/DECISIONS.md` > `docs/CONTRACT.md` > this file. If this file contradicts either of those, they win. Raise the conflict with `signal-in-the-noise-bf`.
-Visual reference: `docs/design/reference.html` is a static mockup with a state switcher and the demo motion, built with the Tailwind v4 CDN. The app never imports it. Its numbers are illustrative; the app takes every number from the engine (D1).
+Visual spec: **`docs/design/prototype/`** (D16) is the clickable prototype that `ui` copies on the day: plain HTML/CSS/JS, the same tokens as CSS variables, fake data shaped like `docs/CONTRACT.md` and counts from `docs/DETECTION.md`. `docs/design/reference.html` is the earlier static Tailwind-CDN sketch, kept only for the Tailwind class names; where the two differ, the prototype wins. The app imports neither, and takes every number from the engine (D1).
 
 ## 1. Principles
 1. **One loud thing at a time.** Each state has a single focal element: Raw counter (streaming), then funnel collapse (analyzing), then chain cards plus the red badge (active-breach), then the green badge (contained). Everything else stays at rest.
@@ -25,11 +25,11 @@ Visual reference: `docs/design/reference.html` is a static mockup with a state s
 ```
 | Viewport | Top row | Columns (feed / story / drawer) | Gutter | Page padding |
 |---|---|---|---|---|
-| 1440×900 laptop (base) | `auto`, ~136px | `400px 1fr 400px` | 12px (`gap-3`) | 16px |
-| ≥1800px (1920×1080 projector / recording) | `auto`, ~168px | `30fr 42fr 28fr` | 16px (`gap-4`) | 20px |
+| 1440×900 laptop (base) | `auto`, ~136px | `440px minmax(0,1fr) 380px` (feed needs room for time · ip · request · `403 BLOCKED`) | 12px (`gap-3`) | 16px |
+| ≥1800px (1920×1080 projector / recording) | `auto`, ~168px | `minmax(0,30fr) minmax(0,42fr) minmax(0,28fr)` (plain `fr` lets a long WAF rule widen the drawer) | 16px (`gap-4`) | 20px |
 | <1280px | not supported: show "Best viewed at ≥1280px wide" bar | | | |
 
-- Page: `h-dvh grid grid-rows-[auto_1fr] overflow-hidden`. Each column: `min-h-0 flex flex-col`, with a scrollable body (`overflow-y-auto`).
+- Page: `h-dvh grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden`; columns at 1440: `grid-cols-[440px_minmax(0,1fr)_380px]`. Each column: `min-h-0 flex flex-col`, with a scrollable body (`overflow-y-auto`).
 - **Projector scaling:** `html { font-size: 16px }` and `@media (min-width: 1800px) { html { font-size: 18px } }`. Tailwind v4 spacing and type are rem-based, so the whole UI scales about 1.125× with no second layout. Never use px for type.
 - Drawer order, top to bottom: StatusBadge, ContainButton (sticky `top-0` inside the drawer scroll), Remediation (Nginx, WAF, revoke), Report, BlockedCounter, AuditLog.
 
@@ -112,7 +112,7 @@ Row variant precedence (LogRow), first match wins:
 4. `noise`: noise-coloured text, no bar.
 5. Modifier `highlighted`: the row is linked from an expanded step card. `bg-signal-bg` plus an outline.
 
-Raw | Signal (D2): **Raw** shows every row. **Signal** shows only blocked, attacker and signal rows. After Contain, the feed switches to Signal automatically so the 200→403 change is the only thing moving.
+Raw | Signal (D2): **Raw** shows every row. **Signal** shows only blocked, attacker and signal rows. The feed switches to Signal automatically when Stage 1 finishes (the flood collapses to the flagged rows) and stays there through Contain, so the 200→403 change is the only thing moving. The presenter can switch back to Raw at any time.
 
 ## 5. Components
 Props use contract types (`@/types`). Store-level names are suggestions for `ui`.
@@ -121,15 +121,15 @@ Props use contract types (`@/types`). Store-level names are suggestions for `ui`
 |---|---|---|
 | `TopBar` | composes the five below | single row; wraps nothing; brand is "Signal in the Noise" + small mark |
 | `ScenarioPicker` | `scenario: ScenarioId`, `onSelect`, `onUpload(file)`, `uploadError?: string`, `disabled` | segmented: "Cred Stuffing → Exfil", "API Key Abuse → PrivEsc", "Normal Traffic", "Upload…". Upload: idle / drag-over (dashed ai border) / parsing / error (one line, breach text, D7) / loaded (shows filename + count) |
-| `SimulateButton` | `scenario`, `status`, `onRun` | label per D8: "▶ Simulate Attack" / "▶ Run Stress Test"; disabled while streaming/analyzing ("Replaying…" / "Analyzing…"); after a run: "↻ Replay" |
+| `SimulateButton` | `scenario`, `status`, `onRun` | label per D8: "▶ Simulate Attack" / "▶ Run Stress Test"; disabled while streaming/analyzing ("Replaying…" / "Analyzing…"); after a run: "↻ Replay". A small "↺ Reset" next to the brand returns to idle (demo rehearsal) |
 | `FunnelBar` | `status`, `stats?: Stage1Stats`, `stage2Ms?`, `aiSource?` | three tiles RAW → FLAGGED (with "{droppedPct}% dropped") → CHAINS, proportional bar under them, timings line below |
-| `EconomicsBadge` | `economics?: Economics` | hidden until stats exist. Two rows: "Without filter: {events} logs → AI · ~${usd} · ~{s}s est." (muted, struck-through) / "With rule engine: {events} events → AI · ~${usd} · ~{s}s est." (ai). `withFilter.events === 0` → "AI not called". `pricingNote` in a `title` tooltip |
+| `EconomicsBadge` | `economics?: Economics` | hidden until stats exist. **Lead with the computed ratios** (DETECTION §5): headline "~{tokens ratio}× fewer tokens · ~{usd ratio}× cheaper" (ai, bold). Then two rows: "All {events} logs → AI · {k} tok · ${usd}" (muted, struck-through) / "Rules first: {events} events → AI · {k} tok · ${usd}" (ink). `withFilter.estTokens === 0` → headline "AI not called · 0 tokens". Tooltip: `pricingNote` + latency estimates. Absolute dollars are fractions of a cent; never show the brief's "$0.45 / 18 s" |
 | `LogFeed` | `rows`, `mode: 'raw'\|'signal'`, `onMode`, `followIp?` | header: "LOG STREAM", live count, Raw\|Signal control. Keep ≤150 rows in the DOM (newest on top) |
 | `LogRow` | `event: LogEvent`, `variant`, `highlighted?` | grid: time `HH:MM:SS.mmm` · ip · method · path (truncate) · status chip · bytes. Height 28px |
 | `Storyboard` | `status`, `chains: AttackChain[]`, `assessments: AiAssessment[]`, `containedAt?` | lists chains stacked (D9); renders `AllClearPanel` for all-clear |
 | `ChainHeader` | `chain`, `assessment?` | "CHAIN 1 · {first step title} → {last step title}", RiskDial (0-100, ≥70 breach, 40-69 signal, else ink-muted), MITRE chips (ai), impact text (2-4 sentences), `AiSourceTag` |
 | `ChainCard` | `step: ChainStep`, `last: boolean`, `expanded`, `onToggle` | number disc (amber), title, summary, ts, rule chip (`R1_CRED_STUFFING`), "Show {eventIds.length} linked logs ▾" → inline mono rows (max 8 + "+N more"). Connector arrow between cards. Layout: vertical stack (1..6 steps fits without horizontal scroll) |
-| `AllClearPanel` | `stats: Stage1Stats` | shield ✓, "ALL CLEAR", "{raw} events analysed · {flagged} flagged · 0 chains", "0 false positives on 100% benign traffic", "AI not called". Benign stress-test hook |
+| `AllClearPanel` | `stats: Stage1Stats` | shield ✓, "ALL CLEAR", "{raw} events analysed · {flagged} flagged · 0 chains", "0 false positives on 100% normal traffic", a two-column ✓ list of the decoys that stayed silent (DETECTION §4 table), "AI not called · $0 est.". Benign stress-test hook |
 | `ContainmentDrawer` | `status`, `plans: RemediationPlan[]`, `audit: AuditEntry[]`, `blockedCount`, `onContain`, `onReport` | see drawer order §2 |
 | `StatusBadge` | `status` | full-width block, 64px tall; labels in §4 |
 | `ContainButton` | `status`, `count`, `onContain` | 56px tall, full width; pending state 300ms "Containing…" |

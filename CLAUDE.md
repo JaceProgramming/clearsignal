@@ -1,6 +1,6 @@
 # Signal in the Noise
 
-Hackathon project (2026-12-08). A dashboard that turns a flood of logs into one attack story: a TypeScript rule engine (Stage 1) drops about 99% of noise, and only the correlated chain goes to Gemini 3.1 Flash-Lite (Stage 2, live only in local dev). For SME IT teams and solo devs without a SOC. Single Next.js App Router + Tailwind v4 + TypeScript repo on Cloudflare Workers via vinext, in-memory state, synthetic data only.
+Hackathon project (event day: 2026-12-06, submission by 15:45). Round 2 plan: `docs/ROUND2.md`; coordinating session is now `signal-in-the-noise-2c`. A dashboard that turns a flood of logs into one attack story: a TypeScript rule engine (Stage 1) drops about 99% of noise, and only the correlated chain goes to Gemini 3.1 Flash-Lite (Stage 2, live only in local dev). For SME IT teams and solo devs without a SOC. Single Next.js App Router + Tailwind v4 + TypeScript repo on Cloudflare Workers via vinext, in-memory state, synthetic data only.
 
 ## Read first
 | Doc | What it holds |

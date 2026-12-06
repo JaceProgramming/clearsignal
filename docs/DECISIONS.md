@@ -29,7 +29,7 @@ Source of truth for every session. If another doc disagrees with this file, this
 | D17 | Stage 1 timing | On Workers the clock does not advance during pure CPU work, so a server-side `performance.now()` around detect reads ~0 ms. The displayed `stage1Ms` is measured in the browser: the UI re-runs the pure `detect` (same events, same result) and times it. The server still returns `stage1Ms` but the UI does not display it. `stage2Ms` is measured on the server around the AI call (I/O advances the clock). |
 | D16 | Pre-event UI/UX demo | A standalone clickable prototype in `docs/design/prototype/` (plain HTML/CSS/JS, fake data, no build step, not imported by the app). It shows the full demo path: Simulate -> funnel collapse -> storyboard -> Contain -> 403 stream -> Run Stress Test all-clear. Owned by `design`. Published to Cloudflare (Workers static assets) as a preview for rehearsal and pitch practice. It is a guide; the event app is still built from scratch. |
 
-## 3. Timeline on the day (2026-12-08)
+## 3. Timeline on the day (2026-12-06; the event is today, see docs/ROUND2.md for the current clock)
 Start time is not fixed. Plans use relative times (T+0 .. T+120). Hard constraint: submission by 3:45 PM (closes 4:00 PM), lunch 12:30-1:15. After freeze, at least 90 min is needed for deploy check, video, deck, README links and submission. Latest safe coding start is therefore about 11:30 AM.
 
 ## 4. Branches

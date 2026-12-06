@@ -1,4 +1,4 @@
-# Plan for event day (2026-12-08)
+# Plan for event day (2026-12-06; superseded by DECISIONS D18 and docs/ROUND2.md)
 
 Relative times (T+0 .. T+120) plus a post-freeze block. Lanes and files: `docs/DECISIONS.md` §4-§6. What "done" means: `docs/SPEC.md`. Each lane runs `/verify` before every merge, staggered so that two lanes don't run it at once (memory guard, DECISIONS §9).
 

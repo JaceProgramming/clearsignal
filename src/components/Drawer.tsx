@@ -31,7 +31,7 @@ export function Drawer({ inc }: { inc: Incident }) {
           <div key={p.chainId} style={{ display: "flex", flexDirection: "column", gap: ".75rem" }}>
             {s.plans.length > 1 ? <div className="label">{p.chainId}</div> : null}
             <CodeBlock inc={inc} label="Nginx block rule" copyLabel="Nginx rule" code={p.nginxRule} />
-            <CodeBlock inc={inc} label="WAF rule (ModSecurity)" copyLabel="WAF rule" code={p.wafRule} />
+            <CodeBlock inc={inc} label="WAF rule (Cloudflare)" copyLabel="WAF rule" code={p.wafRule} />
             <CodeBlock inc={inc} label="Revoke access" copyLabel="revoke commands" code={p.revokeCommands.join("\n")} />
           </div>
         ))}

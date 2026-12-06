@@ -86,5 +86,5 @@ Method (all estimates, badge says "est."):
 - USD = input x in-price + output x out-price, using the over-100K tier when input > 100,000.
 - Seconds = 0.6 + input / 20,000 + output / 150 (fixed overhead + prefill + generation; a planning heuristic, not a measurement). The live `stage2Ms` is shown separately and is real.
 - `pricingNote` = "claude-haiku-5-5 at $0.10 / $0.50 per 1M tokens, price as of 2026-11-03".
-- Scenario A, roughly: without filter about 68,600 tokens in, about $0.0073, about 9.4 s; with filter about 1,500 tokens in, about $0.00035, about 3.4 s. That is about 47x fewer input tokens and about 21x cheaper. The test asserts that the formula gives these values within 10%, not exact cents.
-- At Haiku 5.5 prices the absolute numbers are fractions of a cent. The badge should therefore lead with the computed ratios (for example "47x fewer tokens, 21x cheaper").
+- Scenario A, roughly: without filter about 68,600 tokens in, about $0.0073, about 9.4 s; with filter about 1,330 tokens in, about $0.00035, about 3.4 s. That is about 54x fewer input tokens and about 23x cheaper. The test asserts that the formula gives these values within 10%, not exact cents.
+- At Haiku 5.5 prices the absolute numbers are fractions of a cent. The badge should therefore lead with the computed ratios (for example "54x fewer tokens, 23x cheaper").

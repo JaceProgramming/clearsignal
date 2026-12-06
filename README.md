@@ -4,10 +4,10 @@ Attack-chain detection for small teams without a SOC. A rule engine drops about 
 
 | | Link |
 |---|---|
-| Live app | _TODO: Cloudflare URL (workers.dev or custom domain)_ |
+| Live app | https://signal-in-the-noise.simjae325.workers.dev |
 | Demo video | _TODO: YouTube (unlisted)_ |
 | Pitch deck | _TODO: PDF link_ |
-| Repository | _TODO: this repo's URL_ |
+| Repository | https://github.com/JaceProgramming/signal-in-the-noise |
 
 _TODO: screenshot or GIF of the dashboard in ACTIVE BREACH and CONTAINED._
 
@@ -24,7 +24,7 @@ _TODO: screenshot or GIF of the dashboard in ACTIVE BREACH and CONTAINED._
 Requirements: Node.js 20+ and npm.
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/JaceProgramming/signal-in-the-noise.git
 cd signal-in-the-noise
 npm install
 npm run dev            # http://localhost:3000
@@ -55,11 +55,11 @@ All datasets are synthetic and generated from a fixed seed. IPs use the document
 Runs on Cloudflare Workers via [vinext](https://github.com/cloudflare/vinext) (Next.js on Workers). Deploy steps and the optional `ANTHROPIC_API_KEY` Workers secret: see [`docs/DEPLOY.md`](docs/DEPLOY.md). Without the secret, the app uses the cached AI assessment.
 
 ## Credits
-- Built with **Claude Code** (Anthropic), using Claude Opus 5.5 for development; the app's Stage 2 uses Claude Haiku 5.5 via the Anthropic API.
+- Built with **Claude Code** (Anthropic), using Claude Opus 5.5, Sonnet 5.5 and Fable 5.2 for planning and development; the app's Stage 2 uses Claude Haiku 5.5 via the Anthropic API.
 - Starter: vinext new-project template (Next.js on Cloudflare Workers).
-- Libraries and platform: Next.js, vinext, Cloudflare Workers, React, Tailwind CSS, TypeScript, Vitest, `@anthropic-ai/sdk`. _TODO: add any others from `package.json` at freeze._
+- Libraries and platform: vinext (the Next.js App Router API on Vite), Vite, Cloudflare Workers and the `cf` CLI, React, Tailwind CSS, TypeScript, Vitest, ESLint, `@anthropic-ai/sdk`.
+- Prepared before the event: instructions, guides, Claude Code hooks and a static UI prototype (`docs/`, `.claude/`). The application code was written during the event.
 - MITRE ATT&CK® is a registered trademark of The MITRE Corporation; technique IDs are used for reference.
-- _Kiro: credit here only if it was used (D12)._
 
 ## License
 _TODO_

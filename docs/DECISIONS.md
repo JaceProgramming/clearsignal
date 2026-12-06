@@ -14,7 +14,7 @@ Source of truth for every session. If another doc disagrees with this file, this
 | D1 | Numbers | Every number on screen is computed by the engine, never hardcoded. Scenario A: 1,240 raw -> 16 flagged (98.7% dropped) -> 1 chain of 3 steps; the 3 step summaries are what Stage 2 receives. Exact counts per scenario live in `docs/DETECTION.md` and are asserted by unit tests. |
 | D2 | Toggles | "Hide Noise" and "Raw vs Signal" are one control: a `Raw | Signal` segmented control on the log feed. |
 | D3 | Third coding session | `respond`: Stage 2 AI + cached fallback, remediation generators (Nginx/WAF rule, revoke command, Markdown report), economics calculation, post-containment attacker stream. |
-| D4 | AI at the venue | Cached fallback is the default demo path. Live call to `claude-haiku-5-5` when an API key is present, 4 s timeout, then cache. A small `live` / `cached` label is always shown. |
+| D4 | AI at the venue | Cached fallback is the default demo path. Live call to `claude-haiku-5-5` when an API key is present, 4 s timeout, then cache. A small `live` / `cached` label is always shown. Setting the Workers secret makes the deployed demo live; leave it unset to demo cached. |
 | D5 | Economics badge | Computed from real counts (events sent with vs without filter) x a token estimate x the current Haiku 5.5 price, labelled "est.". The price constant and its source date are written in `docs/DETECTION.md`; verify current pricing with the claude-api skill when writing it. No invented figures. |
 | D6 | State | `/api/analyze` is stateless. Containment status, audit log and the 403 stream are client-side state (Workers isolates do not share memory). |
 | D7 | Upload | Parsed in the browser, 2 MB cap. JSON array of `LogEvent` or CSV with header `ts,ip,user,method,path,status,bytes,ua` plus optional `apiKey,role,sessionId`. Bad file -> inline one-line error, no crash. |
@@ -100,6 +100,7 @@ Proven in the harness dry-run on 2026-12-06 (vinext 1.4.7).
    - Set the npm scripts from section 7 and remove the template's `deploy` script.
    - Create the two config files below.
 4. Paste `docs/CONTRACT.md`'s code block into `src/types.ts`.
+   Then create a typed stub for every row of "Module exports" in `docs/CONTRACT.md`.
 5. `/verify` passes, commit, push, then create the `engine`, `ui` and `respond` worktrees with `scripts/setup-worktree.sh`.
 
 `vitest.config.ts`:

@@ -162,7 +162,7 @@ Copy strings (use exactly): `STANDBY`, `INGESTING`, `ANALYZING`, `ACTIVE BREACH`
 - Meaning never rides on 1px lines or light weights. Status text weight ≥600; bars 3-4px. YouTube compression smears anything thinner.
 - Contrast: body ≥7:1; noise rows ~4:1 by design; status text ≥5:1 on its own background (values in §3).
 - Recording: 1920×1080 browser window at 100% zoom, so the ≥1800px rules apply. Hide bookmarks bar, enlarge the cursor, dismiss every toast before recording.
-- Use only TEST-NET IPs (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`) and `example.test` hosts in data and remediation output.
+- Use only TEST-NET IPs (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, plus `10.0.0.0/8` for internal services) and `example.test` hosts in data and remediation output.
 
 ## 9. Cut order (if UI time runs short, cut from the bottom)
 1. StatusBadge + Contain flip (red → green)

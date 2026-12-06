@@ -20,7 +20,7 @@ Hooks block Claude from login, secrets and production deploys (`.claude/hooks/ba
 1. On `main`, `/verify` passes and `npx vinext-cloudflare deploy --dry-run` prints "Dry run complete".
 2. The user runs `npx vinext-cloudflare deploy`. It builds and uploads the Worker named in `cloudflare.config.ts`. The first deploy creates the Worker.
 3. The URL is printed at the end: `https://<worker-name>.<account-subdomain>.workers.dev`. Put it in the README and the submission form.
-4. Set the secret. Cloudflare dashboard → Workers & Pages → the Worker → Settings → Variables and Secrets → Add → type Secret, name `ANTHROPIC_API_KEY`. Saving a secret creates a new deployment, so no redeploy is needed.
+4. Optional, only for a live AI demo (D4): set the secret. Cloudflare dashboard → Workers & Pages → the Worker → Settings → Variables and Secrets → Add → type Secret, name `ANTHROPIC_API_KEY`. Saving a secret creates a new deployment, so no redeploy is needed.
    - The code reads it as `process.env.ANTHROPIC_API_KEY`. `cloudflare.config.ts` declares it with `ANTHROPIC_API_KEY: bindings.secret()` under `env` (runbook step 3), and `nodejs_compat` exposes bindings on `process.env`.
 5. Later deploys: `npx vinext-cloudflare deploy` again. Secrets persist across deploys.
 
@@ -32,7 +32,7 @@ Hooks block Claude from login, secrets and production deploys (`.claude/hooks/ba
 ## Smoke test on the workers.dev URL (2 min)
 - [ ] Page loads, no console errors.
 - [ ] Scenario A → Simulate Attack: funnel numbers, 1 chain, storyboard, drawer.
-- [ ] The AI label shows `live` (secret set), and the assessment arrives within 4 s.
+- [ ] The AI label shows `cached` (no secret) or `live` (secret set), and the assessment arrives within 4 s.
 - [ ] Contain Threat → CONTAINED; attacker rows show `403 BLOCKED`.
 - [ ] Normal Traffic → Run Stress Test → all-clear, 0 chains.
 - [ ] Key absent: on a preview deploy without the secret (check whether the preview environment has one; the dry-run could not log in to confirm), the label shows `cached` and everything above still works. Never delete the production secret to test this.

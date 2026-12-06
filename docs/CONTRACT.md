@@ -146,8 +146,14 @@ export interface AuditEntry {
 
 // Cross-lane function signatures (engine <-> respond <-> ui)
 
+/** engine: the committed dataset for a bundled scenario. */
+export type LoadScenarioFn = (id: Exclude<ScenarioId, 'upload'>) => LogEvent[];
+
+/** engine: upload parser (D7). Throws an Error with a one-line message on bad input. */
+export type ParseUploadFn = (text: string, filename: string) => LogEvent[];
+
 /** engine: pure and deterministic. No I/O, no Date.now(). */
-export type DetectFn = (events: LogEvent[]) => {
+export type DetectFn = (events: LogEvent[], scenario: ScenarioId) => {
   stats: Stage1Stats;
   hits: RuleHit[];
   chains: AttackChain[];
@@ -161,7 +167,12 @@ export type AssessFn = (
 ) => Promise<AiAssessment>;
 
 /** respond: economics for the badge. */
-export type EconomicsFn = (stats: Stage1Stats, chains: AttackChain[]) => Economics;
+export type EconomicsFn = (input: {
+  events: LogEvent[];
+  stats: Stage1Stats;
+  hits: RuleHit[];
+  chains: AttackChain[];
+}) => Economics;
 
 /** respond: remediation actions for the drawer. */
 export type PlanFn = (chain: AttackChain, events: LogEvent[]) => RemediationPlan;
@@ -181,3 +192,18 @@ export type AttackerStreamFn = (
   startTs: string,
 ) => { delayMs: number; event: LogEvent }[];
 ```
+
+## Module exports
+
+Import paths and export names are fixed. At T+0, `main` creates a typed stub for every row (returns empty or zero values; `assess` resolves with `source: 'cache'`), so each lane typechecks before the others merge. The owner replaces the stub.
+
+| Import from | Export | Type | Owner |
+|---|---|---|---|
+| `@/data/scenarios` | `loadScenario` | `LoadScenarioFn` | engine |
+| `@/data/parse` | `parseUpload` | `ParseUploadFn` | engine |
+| `@/engine/detect` | `detect` | `DetectFn` | engine |
+| `@/ai/assess` | `assess` | `AssessFn` | respond |
+| `@/respond/economics` | `economics` | `EconomicsFn` | respond |
+| `@/respond/plan` | `buildPlan` | `PlanFn` | respond |
+| `@/respond/report` | `buildReport` | `ReportFn` | respond |
+| `@/respond/attackerStream` | `attackerStream` | `AttackerStreamFn` | respond |

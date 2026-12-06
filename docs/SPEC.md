@@ -1,6 +1,6 @@
 # Spec: acceptance criteria
 
-One checkbox per module, plus the three creativity hooks and the submission. A box is ticked only when it is visible at the deployed URL and `/verify` is green. Decisions referenced as D1-D16 are in `docs/DECISIONS.md`; types are in `docs/CONTRACT.md`; rule numbers are in `docs/DETECTION.md`; visual states are in `docs/DESIGN.md`.
+One checkbox per module, plus the three creativity hooks and the submission. A box is ticked only when it is visible at the deployed URL and `/verify` is green. Decisions referenced as D1-D17 are in `docs/DECISIONS.md`; types are in `docs/CONTRACT.md`; rule numbers are in `docs/DETECTION.md`; visual states are in `docs/DESIGN.md`.
 
 ## M1 Data and upload (owner: engine)
 - [ ] Three committed scenario files in `src/data/` from a seeded generator (re-running it gives identical files): `cred-stuffing` 1,240 events, `api-key-abuse` 1,180, `normal` 1,050, with the attacks and decoys from DETECTION §4. Upload: `src/data/parse.ts` accepts a JSON array of `LogEvent` or CSV with header `ts,ip,user,method,path,status,bytes,ua` (+ optional `apiKey,role,sessionId`), 2 MB cap, parsed in the browser. A bad file shows a one-line inline error and never crashes the page (D7).
@@ -17,7 +17,7 @@ One checkbox per module, plus the three creativity hooks and the submission. A b
 
 ## Creativity hooks
 - [ ] **H1 Noise-Shield economics badge** (respond computes, ui renders): `EconomicsFn` output shows without-filter vs with-filter tokens, est. USD and est. seconds, plus the ratio, labelled "est.". It uses the price constant and method in DETECTION §5. No hardcoded figures (D5).
-- [ ] **H2 Zero false positives**: "Run Stress Test" on Normal Traffic ends in the all-clear state with "0 threats, 1,050 events cleared", 0 chains, AI not called, badge showing $0. Backed by the decoy tests in DETECTION §4.
+- [ ] **H2 Zero false positives**: "Run Stress Test" on Normal Traffic ends in the all-clear state showing 0 threats and 1,050 events cleared (wording per DESIGN.md), 0 chains, AI not called, badge showing $0. Backed by the decoy tests in DETECTION §4.
 - [ ] **H3 Live containment**: after Contain, `AttackerStreamFn` emits attacker requests at 1 per 800 ms for 15 s (D10). The feed renders them as `403 BLOCKED` rows while other traffic stays `200`.
 
 ## Submission (after freeze, D13/D14)

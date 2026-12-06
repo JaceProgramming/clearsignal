@@ -5,7 +5,7 @@ One continuous flow on the deployed Cloudflare URL, scenario A first. Every numb
 ## Beat sheet
 | Time | On screen | Say (gist) |
 |---|---|---|
-| 0:00-0:25 | Idle dashboard, then switch the feed to `Raw`: the log flood scrolls | "A 3-person IT team gets thousands of log lines an hour. No SOC, no SIEM. The attack is in here somewhere, and nobody will read this." |
+| 0:00-0:25 | Idle dashboard, scenario A selected, showing the "replay 1,240 logs" hint | "A 3-person IT team gets thousands of log lines an hour. No SOC, no SIEM. The attack is in there somewhere, and nobody will read all of it." |
 | 0:25-1:00 | Scenario A, **Simulate Attack**. Events drip in over 2-3 s; the funnel collapses | "Stage 1 is a plain TypeScript rule engine. It drops 98.7% of the noise in a few milliseconds" (read `stage1Ms`). "What's left is one attack chain." |
 | 1:00-1:45 | Storyboard: 3 cards. Expand card 1 to its raw logs. AI panel: impact, MITRE, risk | "Only these 3 steps go to Claude Haiku, never the raw logs. It explains the impact in plain English, maps MITRE ATT&CK and scores the risk." Point at `stage2Ms` and the `cached` / `live` label. |
 | 1:45-2:05 | Economics badge (H1) | "Sending everything to an LLM would cost this much and take this long. Filtering first costs a fraction" (read the ratio). "That's why this runs on a Cloudflare free tier." |
@@ -17,7 +17,7 @@ One continuous flow on the deployed Cloudflare URL, scenario A first. Every numb
 ## Rehearsal checklist
 - Until the real app exists (before T+60 on event day), rehearse on the clickable prototype in `docs/design/prototype/` via its Cloudflare preview (D16). It follows the same path: Simulate, funnel, storyboard, Contain, 403 stream, Run Stress Test. Its numbers are fake, so learn the beats there, not the figures.
 - Reload before going on stage: state is client-side, and a reload resets to idle.
-- Scenario A is selected first; the feed is set to `Raw` before 0:00.
+- Scenario A is selected before 0:00. The log flood appears when you press Simulate Attack.
 - Copy-paste works (the clipboard is allowed on the venue browser).
 - Timer: the demo part (0:25-3:10) must fit in 2:45. If over, shorten the AI-panel talk, not the containment beat.
 - If the live AI call is slow, the 4 s timeout falls back to cache; keep talking.

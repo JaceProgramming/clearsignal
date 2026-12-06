@@ -26,7 +26,7 @@ Until the event starts, the repo holds only instructions and guides: no `package
 - Coding lanes are `engine`, `ui` and `respond`, each in its own worktree. Your lane is your branch name.
 - Touch only the files your branch owns (DECISIONS §6). This is enforced by `.claude/ownership.json` through a hook. If you need a change in another lane's file, ask the coordinating session (`signal-in-the-noise-bf`); don't work around the hook.
 - New dependencies are installed only on `main`; lanes then merge `main`.
-- Merges into `main` are done by the coordinating session at the sync points (T+35, T+60), never by a lane.
+- Merges into `main` are done by the coordinating session at the sync points (T+35, T+60, and the last merge by T+100), never by a lane.
 
 ## Hard rules
 1. `src/types.ts` is locked. Import types only from `@/types`. Propose contract changes to the coordinating session; the user unlocks.

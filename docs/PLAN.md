@@ -14,8 +14,8 @@ Other lanes meanwhile only read: CLAUDE.md, their SPEC section, DETECTION (engin
 ## T+10 to T+35: block 1
 | engine | ui | respond |
 |---|---|---|
-| Seeded generator for 3 scenarios incl. decoys; commit JSON | Copy DESIGN tokens into `globals.css`; page shell with 4 zones | `src/ai`: prompt and structured-output schema for `AiAssessment` |
-| R1-R5 + correlation in `src/engine` | `src/mocks` `AnalyzeResponse` for A, B, Normal | Cached `AiAssessment` JSON for A and B (DETECTION §4) |
+| Seeded generator for 3 scenarios incl. decoys; commit JSON; wire `/api/analyze` (`detect`, `assess`, `economics`) | Copy DESIGN tokens into `globals.css`; page shell with 4 zones | `src/ai`: prompt and structured-output schema for `AiAssessment` |
+| R1-R5 + correlation in `src/engine` | `src/mocks` `AnalyzeResponse` for A, B, Normal | Cached `AiAssessment` JSON for A and B (DETECTION §4); `EconomicsFn` per DETECTION §5 + tests |
 | Tests: exact counts for A, B, Normal | Log feed with `Raw | Signal`; funnel from `stats` | `AssessFn`: live call, 4 s timeout, cache fallback; tests |
 
 ## T+35: sync 1 (about 10 min)
@@ -24,17 +24,17 @@ Merge into `main` in order engine, respond, ui; each lane then merges `main` bac
 ## T+35 to T+60: block 2
 | engine | ui | respond |
 |---|---|---|
-| `/api/analyze` route wired; `stage1Ms` measured | Storyboard cards (1..6 steps), expand to raw logs | `PlanFn` (Nginx, WAF, revoke) + tests |
+| Fix integration issues from sync 1 | Storyboard cards (1..6 steps), expand to raw logs; re-run `detect` in the browser and show its `stage1Ms` (D17) | `PlanFn` (Nginx, WAF, revoke) + tests |
 | `src/data/parse.ts` upload parser + tests | Simulate / Run Stress Test drip-feed 2-3 s; status machine | `ReportFn` Markdown + tests |
-| Decoy tests, perf test (5k events < 50 ms) | Drag-and-drop upload calling `parse.ts` | `EconomicsFn` per DETECTION §5 + tests |
+| Decoy tests, perf test (5k events < 50 ms) | Drag-and-drop upload calling `parse.ts` | `AttackerStreamFn` (1 per 800 ms, 15 s) + tests |
 
 ## T+60: sync 2 and first deploy
-Merge as at T+35. The user runs the first Cloudflare production deploy from `main` and sets the `ANTHROPIC_API_KEY` Workers secret, following `docs/DEPLOY.md` (D14). Claude runs `deploy:preview` only when asked. Lunch follows; after lunch, check the `workers.dev` URL in a private window.
+Merge as at T+35. The user runs the first Cloudflare production deploy from `main` following `docs/DEPLOY.md` (D14). Setting the `ANTHROPIC_API_KEY` Workers secret is optional: it makes the demo live (D4). Claude runs `deploy:preview` only when asked. Lunch follows; after lunch, check the `workers.dev` URL in a private window.
 
 ## T+60 to T+85: block 3
 | engine | ui | respond |
 |---|---|---|
-| Fix edge cases found on the deployed build | Containment drawer: rules, copy buttons, Contain, audit list | `AttackerStreamFn` (1 per 800 ms, 15 s) + tests |
+| Fix edge cases found on the deployed build | Containment drawer: rules, copy buttons, Contain, audit list | Check the 403 stream with ui |
 | Scenario B and Normal end to end in the UI | 403 BLOCKED rows in feed (H3); all-clear state (H2) | Economics badge data verified against A/B/Normal |
 | Help ui with integration bugs | Economics badge (H1); live/cached label | Live Haiku call tried once with a key; cache still default |
 

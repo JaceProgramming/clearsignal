@@ -7,7 +7,7 @@ Owner: `engine` implements the rules; `respond` implements the economics. Types 
 - `detect(events)` (a `DetectFn`) is pure and deterministic: same input, same output, same ids. Sort by `ts` then `id` first.
 - Windows are sliding and inclusive: an event at exactly `start + window` is inside.
 - Synthetic IPs only: documentation ranges `192.0.2.0/24` (normal users), `198.51.100.0/24` (scenario B attacker), `203.0.113.0/24` (scenario A attacker), plus `10.0.0.0/8` for internal services.
-- Perf budget: `detect` on 5,000 events in under 50 ms (test). `stage1Ms` is measured with `performance.now()` around `detect` and is shown as-is.
+- Perf budget: `detect` on 5,000 events in under 50 ms (test). `stage1Ms` is measured with `performance.now()` around `detect`; which measurement is displayed is set by D17 (next bullet).
 - Cloudflare Workers caveat (D14): inside a Worker the clock does not advance during pure CPU work, only across I/O. So `performance.now()` around `detect` on the server can read 0 ms. Fix (D17): because `detect` is pure, the browser also runs it on the same events and shows that measured `stage1Ms`. Never substitute a constant.
 
 ## 2. Rules
@@ -69,6 +69,7 @@ Step titles (`ChainStep.title`): R1 "Credential stuffing", R2 "Login from attack
 
 ### Upload
 - Parsed by `src/data/parse.ts` (D7). With no chain, the UI shows the all-clear state. Not asserted beyond "does not crash and returns valid `Stage1Stats`".
+- A chain with no cached entry (any upload): `assess` builds the fallback from the chain itself: impact from the step summaries, the MITRE tags listed above for those rules, `riskScore = min(95, 60 + 10 * steps)`, `source: 'cache'`.
 
 ## 5. Economics badge (H1, D5), implemented by `respond` as `EconomicsFn`
 Price constant (put in `src/respond/economics.ts`):
@@ -85,5 +86,5 @@ Method (all estimates, badge says "est."):
 - USD = input x in-price + output x out-price, using the over-100K tier when input > 100,000.
 - Seconds = 0.6 + input / 20,000 + output / 150 (fixed overhead + prefill + generation; a planning heuristic, not a measurement). The live `stage2Ms` is shown separately and is real.
 - `pricingNote` = "claude-haiku-5-5 at $0.10 / $0.50 per 1M tokens, price as of 2026-11-03".
-- Scenario A, roughly: without filter about 68,600 tokens in, about $0.0073, about 9.4 s; with filter about 1,500 tokens in, about $0.0003, about 3.4 s. That is about 45x fewer input tokens and about 20x cheaper. The test asserts that the formula gives these values within 10%, not exact cents.
-- At Haiku 5.5 prices the absolute numbers are fractions of a cent. The badge should therefore lead with the computed ratios (for example "45x fewer tokens, 20x cheaper").
+- Scenario A, roughly: without filter about 68,600 tokens in, about $0.0073, about 9.4 s; with filter about 1,500 tokens in, about $0.00035, about 3.4 s. That is about 47x fewer input tokens and about 21x cheaper. The test asserts that the formula gives these values within 10%, not exact cents.
+- At Haiku 5.5 prices the absolute numbers are fractions of a cent. The badge should therefore lead with the computed ratios (for example "47x fewer tokens, 21x cheaper").

@@ -60,3 +60,30 @@ export function chainB(): AttackChain {
     startTs: "2026-12-08T10:00:00.000Z", endTs: "2026-12-08T10:16:00.000Z",
   };
 }
+
+// Round 3: the new R6 -> R7 chain of the mixed log (site scan, then injection attempts).
+export function chainScan(): AttackChain {
+  const ip = "203.0.113.88";
+  return {
+    id: "chain-scan", scenario: "mixed",
+    steps: [
+      { index: 1, rule: "R6_PATH_SCAN", title: "Site scan", summary: `${ip} got 40 not-found answers on 40 paths in 52 s`, ts: "2026-12-08T11:00:00.000Z", eventIds: Array.from({ length: 40 }, (_, i) => `M-S${i}`) },
+      { index: 2, rule: "R7_INJECTION", title: "Injection attempts", summary: `${ip} sent 6 injection requests`, ts: "2026-12-08T11:01:00.000Z", eventIds: Array.from({ length: 6 }, (_, i) => `M-I${i}`) },
+    ],
+    entities: { ips: [ip], users: [], apiKeys: [] },
+    startTs: "2026-12-08T11:00:00.000Z", endTs: "2026-12-08T11:02:00.000Z",
+  };
+}
+
+/** Same chain, as it comes out of the mixed log (scenario 'mixed'). */
+export const asMixed = (c: AttackChain, id = c.id): AttackChain => ({ ...c, id, scenario: "mixed" });
+
+/** A lone R8 watch hit. */
+export function bruteHit(): RuleHit {
+  return {
+    id: "H8", rule: "R8_BRUTE_FORCE", entity: { kind: "user", value: "j.park" },
+    firstTs: "2026-12-08T12:00:00.000Z", lastTs: "2026-12-08T12:03:00.000Z",
+    eventIds: Array.from({ length: 9 }, (_, i) => `M-B${i}`),
+    summary: "9 failed logins on j.park from 198.51.100.77 in 3 min",
+  };
+}

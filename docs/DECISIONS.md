@@ -127,3 +127,15 @@ If `dev` ever fails to start the Workers runtime (npm 11 skips its postinstall):
 ## 9. Machine guards (user-level, do not change)
 - A PreToolUse guard blocks Read/Grep/Glob paths and Bash command strings that name env/secret files, `.git/` paths, or the bare word `env`. Write and Edit are not matched. Never name the local env file in a command; refer to it generically in docs.
 - A memory guard can deny `npm run dev`, `npm test`, `npm run build`, `vitest`, `tsc` under memory pressure. If denied: report and wait, do not retry in a loop. One shared dev server is preferred; stagger `/verify` runs.
+
+## 10. D18: 60-minute build (user decision 2026-12-06 10:15; overrides the timings in docs/PLAN.md)
+Event coding started at 10:15. The lanes keep the PLAN.md task order on this clock:
+| Clock | What |
+|---|---|
+| 10:20-10:40 | Block 1 + 2 core: engine = datasets, detect, `/api/analyze`; ui = 4 zones on mocks, Simulate, funnel, feed, storyboard; respond = assess (cache), economics, plan |
+| 10:40 | Sync 1: merge into main; ui switches to the API |
+| 10:40-10:55 | Containment drawer, Contain, 403 stream, report, Run Stress Test all-clear |
+| 10:55 | Sync 2 + first deploy (user) |
+| 10:55-11:15 | Fix blockers only; rehearse |
+Cut until after 11:15, in this order: upload, live AI call, animations, WAF rule. Never cut: Simulate, funnel, storyboard, Contain with 403 stream, Run Stress Test, economics badge.
+Commit and push small, working pieces at least every 10 minutes.

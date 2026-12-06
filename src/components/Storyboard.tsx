@@ -2,6 +2,7 @@
 import type { AiAssessment, AttackChain, LogEvent } from "@/types";
 import type { Incident } from "@/state/useIncident";
 import { fmtN, hhmmss, ms, wallClock } from "./format";
+import { MitreStrip } from "./MitreStrip";
 
 // Decoys from DETECTION §4 that the all-clear panel lists (labels, not computed figures).
 const DECOYS = ["Office NAT typo failures", "Forgotten password retries", "Travelling user, new IP", "Real admin role change", "Big legit export", "CI key on two IPs", "Nightly cron burst", "Crawler 404s"];
@@ -69,6 +70,9 @@ export function Storyboard({ inc }: { inc: Incident }) {
           <span className={"ai-tag " + a0.source}>● {a0.source === "cache" ? "cached" : "live · " + (a0.model ?? "")} · {ms(stage2)} ms</span>
         ) : null}
       </div>
+      {resp && resp.assessments.length > 0 && (s.status === "active-breach" || s.status === "contained") ? (
+        <MitreStrip assessments={resp.assessments} />
+      ) : null}
       <div className="panel-body">{body}</div>
     </section>
   );

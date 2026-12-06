@@ -50,7 +50,7 @@ export function Drawer({ inc }: { inc: Incident }) {
           {icon === "spin" ? <span className="spinner" /> : <span>{icon}</span>}<span>{text}</span>
         </div>
         {showBtn ? (
-          <button className={"btn-contain " + btnCls} disabled={s.status !== "active-breach" || s.containing} onClick={inc.contain}>{btnText}</button>
+          <button className={"btn-contain " + btnCls} disabled={s.status !== "active-breach" || s.containing} onClick={() => inc.contain()}>{btnText}</button>
         ) : null}
       </div>
       <div className="panel-body drawer-body">{body}</div>

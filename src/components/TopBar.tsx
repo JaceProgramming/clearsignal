@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ScenarioId } from "@/types";
 import type { Incident } from "@/state/useIncident";
+import type { Demo } from "@/state/useDemo";
 import { fmtN, ktok, ms, usd } from "./format";
 
 const SCENARIOS: { id: Exclude<ScenarioId, "upload">; label: string }[] = [
@@ -11,7 +12,7 @@ const SCENARIOS: { id: Exclude<ScenarioId, "upload">; label: string }[] = [
 ];
 const DONE = ["active-breach", "contained", "all-clear"];
 
-export function TopBar({ inc }: { inc: Incident }) {
+export function TopBar({ inc, demo }: { inc: Incident; demo: Demo }) {
   const { s, busy } = inc;
   const fileRef = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
@@ -25,7 +26,8 @@ export function TopBar({ inc }: { inc: Incident }) {
         <div className="brand">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4l2-6 3 12 3-9 2 3h6" stroke="var(--color-signal)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <b>Signal in the Noise</b><span>· SOC-in-a-box for lean teams</span>
-          <button className="reset" title="Reset to idle" onClick={() => inc.reset()}>↺ Reset</button>
+          <button className="reset play" title="Autoplay the demo path; any click stops it" onClick={() => (demo.running ? demo.dismiss() : void demo.play())}>{demo.running ? "■ Stop demo" : "▶ Play demo"}</button>
+          <button className="reset" style={{ marginLeft: 0 }} title="Reset to idle" onClick={() => { demo.dismiss(); inc.reset(); }}>↺ Reset</button>
         </div>
         <div className="seg" role="radiogroup" aria-label="Scenario">
           {SCENARIOS.map((sc) => (

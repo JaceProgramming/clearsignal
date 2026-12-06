@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { useIncident } from "@/state/useIncident";
+import { useDemo } from "@/state/useDemo";
 import { TopBar } from "./TopBar";
 import { LogFeed } from "./LogFeed";
 import { Storyboard } from "./Storyboard";
@@ -8,7 +9,16 @@ import { Drawer } from "./Drawer";
 
 export function Dashboard() {
   const inc = useIncident();
+  const demo = useDemo(inc);
   const { selectScenario, simulate, contain, reset } = inc;
+  const { play } = demo;
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("demo") === "1") {
+      const id = setTimeout(() => void play(), 600);
+      return () => clearTimeout(id);
+    }
+  }, [play]);
 
   useEffect(() => {
     if (new URLSearchParams(location.search).get("demo") === "1") document.body.classList.add("demo");
@@ -31,13 +41,20 @@ export function Dashboard() {
   return (
     <>
       <div className="app">
-        <TopBar inc={inc} />
+        <TopBar inc={inc} demo={demo} />
         <main className="cols">
           <LogFeed inc={inc} />
           <Storyboard inc={inc} />
           <Drawer inc={inc} />
         </main>
       </div>
+      {demo.caption ? (
+        <div className="caption-bar" role="status" aria-live="polite">
+          <span className="caption-tag">{demo.running ? "▶ Demo" : "■ Demo"}</span>
+          <span className="caption-text">{demo.caption(inc.s)}</span>
+          <button className="caption-x" aria-label="Close caption" onClick={demo.dismiss}>✕</button>
+        </div>
+      ) : null}
     </>
   );
 }

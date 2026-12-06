@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { loadScenario } from "@/data/scenarios";
 import { detect } from "@/engine/detect";
-import { assess } from "@/ai/assess";
+import { assess, setLiveCaller } from "@/ai/assess";
+
+setLiveCaller(null); // cache path; never call the network in tests
 import { economics } from "@/respond/economics";
 import { buildPlan } from "@/respond/plan";
 import { buildReport } from "@/respond/report";

@@ -1,6 +1,7 @@
 // respond: Stage 2. Live Haiku call when a key is present, else (or on any error/timeout) the cache (D4).
 import type { AiAssessment, AssessFn, AttackChain, LogEvent } from "@/types";
 import { cachedFor } from "./cache";
+import { apiKey, callHaiku } from "./live";
 
 export const MODEL = "claude-haiku-5-5";
 export const DEFAULT_TIMEOUT_MS = 4000;
@@ -12,8 +13,13 @@ export type LiveCaller = (
   timeoutMs: number,
 ) => Promise<Pick<AiAssessment, "impact" | "mitre" | "riskScore">>;
 
-let liveCaller: LiveCaller | null = null;
-export function setLiveCaller(fn: LiveCaller | null) { liveCaller = fn; }
+// undefined = default (live Haiku when the ANTHROPIC_API_KEY secret is set); null = cache only. Tests override.
+let override: LiveCaller | null | undefined;
+export function setLiveCaller(fn: LiveCaller | null | undefined) { override = fn; }
+function liveCallerNow(): LiveCaller | null {
+  if (override !== undefined) return override;
+  return apiKey() ? callHaiku : null;
+}
 
 /** Only chain steps and their flagged events ever reach the LLM (hard rule 4). */
 export function flaggedEvents(chain: AttackChain, events: LogEvent[]): LogEvent[] {
@@ -31,6 +37,7 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 export const assess: AssessFn = async (chain, events, opts) => {
   const timeoutMs = opts?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const t0 = performance.now();
+  const liveCaller = liveCallerNow();
   if (liveCaller) {
     try {
       const live = await withTimeout(liveCaller(chain, flaggedEvents(chain, events), timeoutMs), timeoutMs);

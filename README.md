@@ -14,8 +14,6 @@ ClearSignal reads thousands of server log lines, sets the normal ones aside with
 | Pitch deck | _TODO: PDF link_ |
 | Repository | https://github.com/JaceProgramming/clearsignal |
 
-The earlier address, https://signal-in-the-noise.simjae325.workers.dev, from when the project was called Signal in the Noise, still works.
-
 ![Result screen: 1 attack blocked, risk gauge at 92, 3,500 lines checked, four incidents](docs/images/result.jpg)
 
 Try it: open the live app and press **Check my logs**. No sign-up, no key.

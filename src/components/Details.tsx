@@ -9,7 +9,7 @@ import { Drawer } from "./Drawer";
 export function Details({ inc }: { inc: Incident }) {
   return (
     <details className="tech">
-      <summary>Show technical details</summary>
+      <summary>Technical details</summary>
       <div className="tech-body">
         <div className="tech-metrics">
           <Funnel inc={inc} />

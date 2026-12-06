@@ -10,6 +10,7 @@ export function Header({ inc, done }: { inc: Incident; done: boolean }) {
   const passId = useId();
   const popId = useId();
   const wrap = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const on = s.owner === "on";
 
   useEffect(() => {
@@ -46,6 +47,11 @@ export function Header({ inc, done }: { inc: Incident; done: boolean }) {
               <span className="switch-text"><b>Auto-protect</b> <span>{s.autoProtect ? "On. Serious attacks are blocked for you." : "Off. You approve every block."}</span></span>
             </button>
             <hr />
+            <div className="pop-links">
+              <button type="button" className="link" disabled={inc.busy} onClick={() => { setOpen(false); fileRef.current?.click(); }}>Use my own log file</button>
+              <button type="button" className="link" disabled={inc.busy} onClick={() => { setOpen(false); inc.check("quiet"); }}>Try a quiet day</button>
+            </div>
+            <hr />
             {on ? (
               <div className="owner-row">
                 <p className="owner-msg ok" role="status">{msg}</p>
@@ -63,6 +69,8 @@ export function Header({ inc, done }: { inc: Incident; done: boolean }) {
             )}
           </div>
         ) : null}
+        <input ref={fileRef} type="file" hidden accept=".log,.txt,.json,.csv,application/json,text/csv,text/plain"
+          onChange={(e) => { void inc.takeFile(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
     </header>
   );

@@ -1,12 +1,12 @@
 "use client";
-// Round 3 main view: one centred column, one button, one answer.
+// Round 3.1 main view: a light dashboard. Before the click: one headline, one button.
 import { useEffect, useState } from "react";
 import { useIncident } from "@/state/useIncident";
-import { cardsFor, verdictFor, watchFor } from "@/state/verdict";
+import { cardsFor, countsFor, statusFor, watchFor } from "@/state/verdict";
 import { Header } from "./Header";
 import { RunCard } from "./RunCard";
 import { Progress } from "./Progress";
-import { IncidentCard, VerdictView, Watching } from "./Incidents";
+import { Gauge, IncidentTable, StatusCard, Tiles } from "./Result";
 import { Details } from "./Details";
 
 export function Dashboard() {
@@ -21,10 +21,11 @@ export function Dashboard() {
     return () => clearTimeout(id);
   }, [check]);
 
-  const done = s.status === "active-breach" || s.status === "contained" || s.status === "all-clear";
+  const done = !busy && !!s.response && (s.status === "active-breach" || s.status === "contained" || s.status === "all-clear");
   const cards = done ? cardsFor(s) : [];
   const watch = done ? watchFor(s) : [];
-  const verdict = verdictFor(cards, watch.length);
+  const counts = countsFor(cards, watch);
+  const msg = s.uploadMsg?.err ? s.uploadMsg.text : s.error;
 
   return (
     <div
@@ -34,19 +35,23 @@ export function Dashboard() {
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDrag(false); }}
       onDrop={(e) => { e.preventDefault(); setDrag(false); void takeFile(e.dataTransfer.files[0]); }}
     >
-      <Header inc={inc} />
-      <main className="col">
-        {busy ? <Progress inc={inc} /> : !done ? <RunCard inc={inc} compact={false} drag={drag} /> : null}
-        {done ? (
+      <Header inc={inc} done={done} />
+      <main className={"col" + (done ? " wide" : "")}>
+        {busy ? <Progress inc={inc} /> : !done ? <RunCard inc={inc} drag={drag} /> : null}
+        {done && s.response ? (
           <>
-            <VerdictView inc={inc} verdict={verdict} />
-            {cards.map((c) => <IncidentCard key={c.chain.id} inc={inc} card={c} />)}
-            <Watching items={watch} />
-            <RunCard inc={inc} compact drag={drag} />
+            {msg ? <p className="run-err" role="alert">{msg}</p> : null}
+            {drag ? <p className="drop-hint">Drop the file to check it</p> : null}
+            <div className="top-grid">
+              <StatusCard r={s.response} status={statusFor(cards, counts)} cards={cards} />
+              <Gauge cards={cards} />
+            </div>
+            <Tiles inc={inc} counts={counts} total={cards.length + watch.length} />
+            <IncidentTable inc={inc} cards={cards} watch={watch} />
           </>
         ) : null}
-        <Details inc={inc} />
-        <p className="foot">Synthetic demo data. Blocking is simulated in this demo; email alerts are real in owner mode.</p>
+        {done ? <Details inc={inc} /> : null}
+        <p className="foot">Demo data. Blocks are simulated.</p>
       </main>
     </div>
   );

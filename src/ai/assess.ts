@@ -1,6 +1,43 @@
-// STUB: assess. The owning lane replaces this (docs/CONTRACT.md, "Module exports").
-import type { AssessFn } from "@/types";
+// respond: Stage 2. Live Haiku call when a key is present, else (or on any error/timeout) the cache (D4).
+import type { AiAssessment, AssessFn, AttackChain, LogEvent } from "@/types";
+import { cachedFor } from "./cache";
 
-export const assess: AssessFn = async (chain) => ({
-  chainId: chain.id, impact: "", mitre: [], riskScore: 0, source: "cache", stage2Ms: 0,
-});
+export const MODEL = "claude-haiku-5-5";
+export const DEFAULT_TIMEOUT_MS = 4000;
+
+/** A live caller resolves with the model's fields or throws. Injected for tests. */
+export type LiveCaller = (
+  chain: AttackChain,
+  flagged: LogEvent[],
+  timeoutMs: number,
+) => Promise<Pick<AiAssessment, "impact" | "mitre" | "riskScore">>;
+
+let liveCaller: LiveCaller | null = null;
+export function setLiveCaller(fn: LiveCaller | null) { liveCaller = fn; }
+
+/** Only chain steps and their flagged events ever reach the LLM (hard rule 4). */
+export function flaggedEvents(chain: AttackChain, events: LogEvent[]): LogEvent[] {
+  const ids = new Set(chain.steps.flatMap((s) => s.eventIds));
+  return events.filter((e) => ids.has(e.id));
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("stage2 timeout")), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+export const assess: AssessFn = async (chain, events, opts) => {
+  const timeoutMs = opts?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const t0 = performance.now();
+  if (liveCaller) {
+    try {
+      const live = await withTimeout(liveCaller(chain, flaggedEvents(chain, events), timeoutMs), timeoutMs);
+      return { chainId: chain.id, ...live, source: "live", model: MODEL, stage2Ms: performance.now() - t0 };
+    } catch {
+      // fall through to cache
+    }
+  }
+  return { chainId: chain.id, ...cachedFor(chain), source: "cache", stage2Ms: performance.now() - t0 };
+};

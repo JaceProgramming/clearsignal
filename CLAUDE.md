@@ -40,6 +40,8 @@ Until the event starts, the repo holds only instructions and guides: no `package
 9. Refer to secret and env files only generically ("the local env file"). Never name them in commands; a machine guard blocks it. The API key is the `ANTHROPIC_API_KEY` Workers secret, set by the user; the cached fallback is the default (D15).
 10. Cloudflare login (`npx cf auth login`), secrets and production deploys are user actions (`docs/DEPLOY.md`). Claude runs `deploy:preview` only when asked (D14).
 
+11. Touch ONLY Signal in the Noise (user rule, 2026-12-06). Never modify, deploy, delete or reconfigure any other repo, folder, Cloudflare resource or already-published site. The Cloudflare account holds production Workers; the only names this project may use are `signal-in-the-noise` and `signal-in-the-noise-demo`.
+
 ## Machine guards (do not change)
 - A guard blocks commands and reads that mention env or secret files, `.git/` paths, or the bare word `env`. Rephrase; don't try to bypass it.
 - A memory guard may deny `npm run dev`, `npm test`, `npm run build`, `vitest` or `tsc`. If a command is denied, report it and wait. Do not retry in a loop or try an equivalent command. Prefer one shared dev server and stagger `/verify` runs.

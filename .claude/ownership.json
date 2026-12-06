@@ -1,0 +1,57 @@
+{
+  "_comment": "Mirrors docs/DECISIONS.md section 6 exactly. Patterns are matched against repo-relative paths; '*' and '**' both match across '/'. 'main' is unguarded (warning only). Owner: harness.",
+  "unguarded": ["main"],
+  "owners": {
+    "main": [
+      "docs/DECISIONS.md",
+      "docs/CONTRACT.md",
+      "src/types.ts",
+      "package.json",
+      "package-lock.json",
+      "tsconfig.json",
+      "next.config.*",
+      "eslint.config.*",
+      "vitest.config.*",
+      "postcss.config.*"
+    ],
+    "claude-md": [
+      "CLAUDE.md",
+      "README.md",
+      "docs/SPEC.md",
+      "docs/DETECTION.md",
+      "docs/PLAN.md",
+      "docs/DEMO.md"
+    ],
+    "design": [
+      "docs/DESIGN.md",
+      "docs/design/**"
+    ],
+    "harness": [
+      ".claude/**",
+      "scripts/**",
+      ".gitignore",
+      ".env.example",
+      "docs/DEPLOY.md"
+    ],
+    "engine": [
+      "src/engine/**",
+      "src/data/**",
+      "src/app/api/analyze/**",
+      "tests/engine/**"
+    ],
+    "ui": [
+      "src/app/page.tsx",
+      "src/app/layout.tsx",
+      "src/app/globals.css",
+      "src/components/**",
+      "src/state/**",
+      "src/mocks/**",
+      "public/**"
+    ],
+    "respond": [
+      "src/ai/**",
+      "src/respond/**",
+      "tests/respond/**"
+    ]
+  }
+}

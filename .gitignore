@@ -1,0 +1,38 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# next.js / build output
+.next/
+/out/
+/build/
+*.tsbuildinfo
+next-env.d.ts
+
+# tests
+coverage/
+
+# vinext / cloudflare build output and generated types
+/dist/
+.vinext/
+.cloudflare/
+.wrangler/
+
+# local env and Workers secret files: never committed (D15)
+.env
+.env.*
+*.env
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# claude code, per machine / per worktree
+.claude/settings.local.json
+.claude/types.unlock
+.claude/.verify-stamp
+
+# os / editor
+.DS_Store
+*.pem
+npm-debug.log*

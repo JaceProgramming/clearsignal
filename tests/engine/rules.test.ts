@@ -104,6 +104,9 @@ describe("R5 privilege escalation", () => {
     expect(rules([ev(0, { user: "e.x", role: "user", method: "PUT", path: "/admin/users/1/role" })])).toEqual(["R5_PRIVESC"]);
     expect(rules([ev(0, { apiKey: "k1", role: "service", method: "POST", path: "/admin/users" })])).toEqual(["R5_PRIVESC"]);
   });
+  it("silent when the role is unknown (e.g. access logs)", () => {
+    expect(rules([ev(0, { user: "e.x", method: "PUT", path: "/admin/users/1/role" })])).toEqual([]);
+  });
   it("silent for admins and for denied calls", () => {
     expect(rules([ev(0, { user: "root.x", role: "admin", method: "PUT", path: "/admin/users/1/role" })])).toEqual([]);
     expect(rules([ev(0, { user: "e.x", role: "user", path: "/admin", status: 403 })])).toEqual([]);

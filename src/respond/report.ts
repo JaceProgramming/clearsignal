@@ -1,10 +1,23 @@
 // respond: Markdown incident report for download (SPEC M4).
-import type { ReportFn } from "@/types";
+import type { AuditEntry, ReportFn } from "@/types";
+import { containedAt } from "./brief";
 
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
+const MOVED = /^attacker moved to (\d{1,3}(?:\.\d{1,3}){3})/i;
+
+/** H8: audit rows "Attacker moved to {ip}", in order. */
+export function pivots(audit: AuditEntry[]): { ts: string; ip: string; detail?: string }[] {
+  return audit.flatMap((e) => {
+    const m = MOVED.exec(e.action);
+    return m ? [{ ts: e.ts, ip: m[1], detail: e.detail }] : [];
+  });
+}
+
 export const buildReport: ReportFn = ({ chain, assessment, plan, stats, audit }) => {
   const a = assessment;
+  const moves = pivots(audit);
+  const recontained = containedAt(audit);
   const lines: string[] = [
     `# Incident report: ${chain.steps.map((s) => s.title).join(" -> ")}`,
     "",
@@ -21,6 +34,15 @@ export const buildReport: ReportFn = ({ chain, assessment, plan, stats, audit })
     "",
     a.impact,
     "",
+    ...(moves.length
+      ? [
+          "## Attacker pivot",
+          "",
+          ...moves.map((m) => `- ${m.ts}: after containment the attacker moved to ${m.ip}${m.detail ? ` (${m.detail})` : ""}.`),
+          `- Status: ${recontained ? `contained again at ${recontained}` : "NOT contained after the move"}. IPs in the block rules: ${plan.attackerIps.join(", ") || "none"}.`,
+          "",
+        ]
+      : []),
     "## MITRE ATT&CK",
     "",
     "| ID | Technique | Tactic |",
@@ -32,6 +54,7 @@ export const buildReport: ReportFn = ({ chain, assessment, plan, stats, audit })
     "| # | Time (UTC) | Step | Detail | Events |",
     "|---|---|---|---|---|",
     ...chain.steps.map((s) => `| ${s.index} | ${s.ts} | ${cell(s.title)} | ${cell(s.summary)} | ${s.eventIds.length} |`),
+    ...moves.map((m) => `| pivot | ${m.ts} (analyst clock) | Attacker moved to ${m.ip} | ${cell(m.detail ?? "new IP after containment")} | - |`),
     "",
     "## Actions",
     "",

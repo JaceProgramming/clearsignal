@@ -17,7 +17,7 @@ Owner: `engine` implements the rules; `respond` implements the economics. Types 
 | `R2_SUSPICIOUS_LOGIN` | user | a successful login (`POST /login`, status 200) from an IP that has an R1 hit whose `lastTs` is <= 15 min before it | the successful login event |
 | `R3_BULK_EXPORT` | user, else sessionId, else apiKey | `GET` on a path starting `/export`, 2xx, by one principal within 5 min: >= 20 requests OR total `bytes` >= 50,000,000 | the export events inside the window |
 | `R4_KEY_ABUSE` | apiKey | one `apiKey` seen from >= 3 distinct IPs within 10 min | every event of that key inside the window |
-| `R5_PRIVESC` | user, else apiKey | a request with 2xx to a path starting `/admin` by a principal whose `role` is not `admin` | each such event |
+| `R5_PRIVESC` | user, else apiKey | a request with 2xx to a path starting `/admin` by a principal whose `role` is known and not `admin` (no role, e.g. from an access log, never fires) | each such event |
 
 Notes:
 - R2 deliberately has no "new IP for this user" clause. A travelling user is normal and must not alert (see decoys).

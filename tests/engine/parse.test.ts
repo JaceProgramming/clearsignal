@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_UPLOAD_BYTES, parseUpload } from "@/data/parse";
+import { MAX_UPLOAD_BYTES, parseUpload, toAccessLog } from "@/data/parse";
 import { loadScenario } from "@/data/scenarios";
 import { detect } from "@/engine/detect";
 
@@ -49,5 +49,60 @@ describe("parseUpload", () => {
 
   it("enforces the 2 MB cap", () => {
     expect(() => parseUpload("x".repeat(MAX_UPLOAD_BYTES + 1), "big.csv")).toThrow("2 MB");
+  });
+});
+
+describe("access logs (H6)", () => {
+  const COMBINED = '203.0.113.7 - m.chen [08/Dec/2026:17:30:05 +0800] "GET /export/a.csv?x=1 HTTP/1.1" 200 2048 "-" "curl/8 \\"x\\""';
+  const COMMON = '192.0.2.1 - - [08/Dec/2026:09:30:06 +0000] "POST /login HTTP/1.0" 401 -';
+
+  it("round-trips scenario A: same hits, flagged and chains as the JSON path", () => {
+    const events = loadScenario("cred-stuffing");
+    const viaJson = detect(events, "cred-stuffing");
+    const text = toAccessLog(events);
+    expect(text.split("\n").filter(Boolean)).toHaveLength(1240);
+    const parsed = parseUpload(text, "access.log");
+    expect(parsed).toHaveLength(1240);
+    expect(parsed[0].id).toBe("L-000001");
+    const viaLog = detect(parsed, "upload");
+    expect(viaLog.hits.map((h) => h.rule)).toEqual(viaJson.hits.map((h) => h.rule));
+    expect(viaLog.stats).toMatchObject({ raw: 1240, flagged: 16, chains: 1 });
+    expect(viaLog.chains[0].steps.map((s) => s.rule)).toEqual(["R1_CRED_STUFFING", "R2_SUSPICIOUS_LOGIN", "R3_BULK_EXPORT"]);
+  });
+
+  it("parses combined and common lines, detected by content for any filename", () => {
+    const [a, b] = parseUpload(`${COMBINED}\n${COMMON}\n`, "whatever.txt");
+    expect(a).toEqual({ id: "L-000001", ts: "2026-12-08T09:30:05.000Z", ip: "203.0.113.7", user: "m.chen", method: "GET", path: "/export/a.csv?x=1", status: 200, bytes: 2048, ua: 'curl/8 "x"' });
+    expect(b).toEqual({ id: "L-000002", ts: "2026-12-08T09:30:06.000Z", ip: "192.0.2.1", method: "POST", path: "/login", status: 401, bytes: 0 });
+  });
+
+  it("skips malformed lines and unknown methods in a mixed file", () => {
+    const text = [COMBINED, "garbage line", '192.0.2.9 - - [08/Dec/2026:09:30:06 +0000] "OPTIONS / HTTP/1.1" 200 0', '192.0.2.9 - - [99/Foo/2026:09:30:06 +0000] "GET / HTTP/1.1" 200 0', COMMON].join("\n");
+    const out = parseUpload(text, "access.log");
+    expect(out.map((e) => e.id)).toEqual(["L-000001", "L-000002"]);
+    expect(out.map((e) => e.ip)).toEqual(["203.0.113.7", "192.0.2.1"]);
+  });
+
+  it("throws a one-line error when no valid line remains", () => {
+    const text = '192.0.2.9 - - [08/Dec/2026:09:30:06 +0000] "OPTIONS / HTTP/1.1" 200 0\nnot a log line';
+    expect(() => parseUpload(text, "access.log")).toThrow("No valid access-log lines found");
+  });
+});
+
+describe("access-log demo check (B and Normal)", () => {
+  it("Normal survives the round trip with 0 hits", () => {
+    const parsed = parseUpload(toAccessLog(loadScenario("normal")), "access.log");
+    expect(parsed).toHaveLength(1050);
+    const r = detect(parsed, "upload");
+    expect(r.hits).toHaveLength(0);
+    expect(r.stats).toMatchObject({ raw: 1050, flagged: 0, chains: 0, droppedPct: 100 });
+  });
+
+  it("B parses without crashing; with API key and role gone, no rule can see the key attack", () => {
+    const parsed = parseUpload(toAccessLog(loadScenario("api-key-abuse")), "access.log");
+    expect(parsed).toHaveLength(1180);
+    const r = detect(parsed, "upload");
+    expect(r.stats.raw).toBe(1180);
+    expect(r.chains).toHaveLength(0);
   });
 });

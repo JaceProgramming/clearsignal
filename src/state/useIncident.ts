@@ -147,7 +147,7 @@ export function useIncident() {
     }, wait);
   };
 
-  const contain = useCallback(() => {
+  const contain = useCallback((actor: AuditEntry["actor"] = "analyst") => {
     const cur = ref.current;
     if (cur.status !== "active-breach" || cur.containing || !cur.response || !cur.events) return;
     const id = runId.current;
@@ -160,7 +160,7 @@ export function useIncident() {
       patch({ status: "contained", containing: false, containedAt: Date.now(), mode: "signal" });
       const ips = plans.flatMap((p) => p.attackerIps);
       const revokes = plans.reduce((n, p) => n + p.revokeCommands.length, 0);
-      audit("analyst", resp.chains.length > 1 ? `Contain ${resp.chains.length} Threats` : "Contain Threat", `blocked ${ips.join(", ")}; ${revokes} revoke commands issued`);
+      audit(actor, resp.chains.length > 1 ? `Contain ${resp.chains.length} Threats` : "Contain Threat", `blocked ${ips.join(", ")}; ${revokes} revoke commands issued`);
 
       const lastTs = new Date(Date.parse(evs[evs.length - 1].ts) + 5000).toISOString();
       let lastDelay = 0;
@@ -192,8 +192,8 @@ export function useIncident() {
     }, 300);
   }, [audit, patch]);
 
-  const copy = useCallback(async (label: string, text: string): Promise<boolean> => {
-    audit("analyst", `Copied ${label}`);
+  const copy = useCallback(async (label: string, text: string, actor: AuditEntry["actor"] = "analyst"): Promise<boolean> => {
+    audit(actor, `Copied ${label}`);
     try {
       await navigator.clipboard.writeText(text);
       return true;
@@ -245,7 +245,9 @@ export function useIncident() {
     }
   }, [patch]);
 
-  return { s, busy, reset, selectScenario, simulate, contain, copy, downloadReport, setMode, toggleStep, takeFile };
+  const getState = useCallback(() => ref.current, []);
+
+  return { s, busy, getState, audit, reset, selectScenario, simulate, contain, copy, downloadReport, setMode, toggleStep, takeFile };
 }
 
 export type Incident = ReturnType<typeof useIncident>;

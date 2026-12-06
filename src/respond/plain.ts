@@ -67,7 +67,7 @@ function storyLine(chain: AttackChain, step: ChainStep, i: number, ips: string[]
     case "R2_SUSPICIOUS_LOGIN":
       return `Then someone got into ${user ? `${user}'s account` : "an account"} from that same address.`;
     case "R3_BULK_EXPORT":
-      return `Then ${plural(n, "large file", "large files")} of company data ${n === 1 ? "was" : "were"} downloaded${user ? ` from ${user}'s account` : key ? ` with the key ${key}` : ""}.`;
+      return `Then ${plural(n, "large file", "large files")} of company data ${n === 1 ? "was" : "were"} downloaded${user ? ` from ${user}'s account` : key ? " using that key" : ""}.`;
     case "R4_KEY_ABUSE":
       return `${key ? `The access key ${key}` : "An access key"} was used from ${plural(ips.length, "outside address", "different outside addresses")}.`;
     case "R5_PRIVESC":

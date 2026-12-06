@@ -8,6 +8,7 @@ Owner: `engine` implements the rules; `respond` implements the economics. Types 
 - Windows are sliding and inclusive: an event at exactly `start + window` is inside.
 - Synthetic IPs only: documentation ranges `192.0.2.0/24` (normal users), `198.51.100.0/24` (scenario B attacker), `203.0.113.0/24` (scenario A attacker), plus `10.0.0.0/8` for internal services.
 - Perf budget: `detect` on 5,000 events in under 50 ms (test). `stage1Ms` is measured with `performance.now()` around `detect` and is shown as-is.
+- Cloudflare Workers caveat (D14): inside a Worker the clock does not advance during pure CPU work, only across I/O. So `performance.now()` around `detect` on the server can read 0 ms. Proposed fix, raised with the coordinating session: because `detect` is pure, the browser also runs it on the same events and shows that measured `stage1Ms`. Never substitute a constant.
 
 ## 2. Rules
 | RuleId | Entity | Fires when | `eventIds` of the hit |
@@ -85,4 +86,4 @@ Method (all estimates, badge says "est."):
 - Seconds = 0.6 + input / 20,000 + output / 150 (fixed overhead + prefill + generation; a planning heuristic, not a measurement). The live `stage2Ms` is shown separately and is real.
 - `pricingNote` = "claude-haiku-5-5 at $0.10 / $0.50 per 1M tokens, price as of 2026-11-03".
 - Scenario A, roughly: without filter about 68,600 tokens in, about $0.0073, about 9.4 s; with filter about 1,500 tokens in, about $0.0003, about 3.4 s. That is about 45x fewer input tokens and about 20x cheaper. The test asserts that the formula gives these values within 10%, not exact cents.
-- At Haiku 5.5 prices the absolute numbers are fractions of a cent. The badge should therefore lead with the computed ratios (for example "45x fewer tokens, 20x cheaper"). The brief's "$0.45 / 18 s" is not reproducible and must not be shown.
+- At Haiku 5.5 prices the absolute numbers are fractions of a cent. The badge should therefore lead with the computed ratios (for example "45x fewer tokens, 20x cheaper").

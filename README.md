@@ -4,7 +4,7 @@ Attack-chain detection for small teams without a SOC. A rule engine drops about 
 
 | | Link |
 |---|---|
-| Live prototype | _TODO: Vercel URL_ |
+| Live app | _TODO: Cloudflare URL (workers.dev or custom domain)_ |
 | Demo video | _TODO: YouTube (unlisted)_ |
 | Pitch deck | _TODO: PDF link_ |
 | Repository | _TODO: this repo's URL_ |
@@ -30,7 +30,7 @@ npm install
 npm run dev            # http://localhost:3000
 ```
 
-Optional live AI: `export ANTHROPIC_API_KEY=...` in your shell before `npm run dev`. Without a key, the app uses the cached AI assessment and labels it `cached`. Everything else works the same.
+No API key is needed: the cached AI assessment is the default and is labelled `cached`. To try the live Haiku call locally, follow `docs/DEPLOY.md`.
 
 ## Scripts
 | Script | What it does |
@@ -52,12 +52,12 @@ Rules, thresholds and expected results: [`docs/DETECTION.md`](docs/DETECTION.md)
 All datasets are synthetic and generated from a fixed seed. IPs use the documentation ranges (RFC 5737). No real users or systems are involved.
 
 ## Deploy
-Import the repo in the Vercel dashboard and set `ANTHROPIC_API_KEY` as a project environment variable (optional). See `docs/DEPLOY.md`.
+Runs on Cloudflare Workers via [vinext](https://github.com/cloudflare/vinext) (Next.js on Workers). Deploy steps and the optional `ANTHROPIC_API_KEY` Workers secret: see [`docs/DEPLOY.md`](docs/DEPLOY.md). Without the secret, the app uses the cached AI assessment.
 
 ## Credits
 - Built with **Claude Code** (Anthropic), using Claude Opus 5.5 for development; the app's Stage 2 uses Claude Haiku 5.5 via the Anthropic API.
-- Starter: `create-next-app` (Next.js).
-- Libraries: Next.js, React, Tailwind CSS, TypeScript, Vitest, `@anthropic-ai/sdk`. _TODO: add any others from `package.json` at freeze._
+- Starter: vinext new-project template (Next.js on Cloudflare Workers).
+- Libraries and platform: Next.js, vinext, Cloudflare Workers, React, Tailwind CSS, TypeScript, Vitest, `@anthropic-ai/sdk`. _TODO: add any others from `package.json` at freeze._
 - MITRE ATT&CK® is a registered trademark of The MITRE Corporation; technique IDs are used for reference.
 - _Kiro: credit here only if it was used (D12)._
 

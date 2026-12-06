@@ -1,12 +1,12 @@
 # Spec: acceptance criteria
 
-One checkbox per module, plus the three creativity hooks and the submission. A box is ticked only when it is visible at the deployed URL and `/verify` is green. Decisions referenced as D1-D15 are in `docs/DECISIONS.md`; types are in `docs/CONTRACT.md`; rule numbers are in `docs/DETECTION.md`; visual states are in `docs/DESIGN.md`.
+One checkbox per module, plus the three creativity hooks and the submission. A box is ticked only when it is visible at the deployed URL and `/verify` is green. Decisions referenced as D1-D16 are in `docs/DECISIONS.md`; types are in `docs/CONTRACT.md`; rule numbers are in `docs/DETECTION.md`; visual states are in `docs/DESIGN.md`.
 
 ## M1 Data and upload (owner: engine)
 - [ ] Three committed scenario files in `src/data/` from a seeded generator (re-running it gives identical files): `cred-stuffing` 1,240 events, `api-key-abuse` 1,180, `normal` 1,050, with the attacks and decoys from DETECTION §4. Upload: `src/data/parse.ts` accepts a JSON array of `LogEvent` or CSV with header `ts,ip,user,method,path,status,bytes,ua` (+ optional `apiKey,role,sessionId`), 2 MB cap, parsed in the browser. A bad file shows a one-line inline error and never crashes the page (D7).
 
 ## M2 Detection engine (Stage 1: engine; Stage 2: respond)
-- [ ] `POST /api/analyze` takes an `AnalyzeRequest` and returns an `AnalyzeResponse`. It is stateless (D6). Stage 1 `detect` returns the exact counts in DETECTION §4 (unit tests) and a measured `stage1Ms`. Stage 2 (`AssessFn`) runs once per chain and never for 0 chains. It calls `claude-haiku-5-5` when an API key is present, with a 4 s timeout, then falls back to cached JSON (`source: 'cache'`). Cached is the default demo path (D4). The route calls Stage 2 only through `AssessFn`.
+- [ ] `POST /api/analyze` takes an `AnalyzeRequest` and returns an `AnalyzeResponse`. It is stateless (D6). Stage 1 `detect` returns the exact counts in DETECTION §4 (unit tests) and a measured `stage1Ms`. Stage 2 (`AssessFn`) runs once per chain and never for 0 chains. It calls `claude-haiku-5-5` when the `ANTHROPIC_API_KEY` Workers secret is set, with a 4 s timeout, then falls back to cached JSON (`source: 'cache'`). Cached is the default demo path (D4). The route calls Stage 2 only through `AssessFn`.
   - Haiku 5.5 notes for `respond`: thinking is adaptive by default and effort defaults to `medium`. Set `output_config.effort: 'low'` for speed. Use structured outputs (`output_config.format`) for the JSON. Don't use assistant prefill or `temperature`.
 
 ## M3 Dashboard (owner: ui)
@@ -22,7 +22,7 @@ One checkbox per module, plus the three creativity hooks and the submission. A b
 
 ## Submission (after freeze, D13/D14)
 - [ ] All four links work from a phone in a private window by 3:45 PM:
-  1. Live prototype on Vercel (user deploys via dashboard)
+  1. Live app on Cloudflare (a `workers.dev` URL or a custom domain). The user runs the production deploy; steps are in `docs/DEPLOY.md` (D14)
   2. Unlisted YouTube demo (also the backup video)
   3. 6-slide deck (PDF)
   4. GitHub repo with README setup steps and credits

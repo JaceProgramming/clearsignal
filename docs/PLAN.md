@@ -29,7 +29,7 @@ Merge into `main` in order engine, respond, ui; each lane then merges `main` bac
 | Decoy tests, perf test (5k events < 50 ms) | Drag-and-drop upload calling `parse.ts` | `EconomicsFn` per DETECTION §5 + tests |
 
 ## T+60: sync 2 and first deploy
-Merge as at T+35. The user imports the repo in the Vercel dashboard and sets the API key there (D14). Lunch while it builds; after lunch, check the URL in a private window.
+Merge as at T+35. The user runs the first Cloudflare production deploy from `main` and sets the `ANTHROPIC_API_KEY` Workers secret, following `docs/DEPLOY.md` (D14). Claude runs `deploy:preview` only when asked. Lunch follows; after lunch, check the `workers.dev` URL in a private window.
 
 ## T+60 to T+85: block 3
 | engine | ui | respond |
@@ -39,7 +39,7 @@ Merge as at T+35. The user imports the repo in the Vercel dashboard and sets the
 | Help ui with integration bugs | Economics badge (H1); live/cached label | Live Haiku call tried once with a key; cache still default |
 
 ## T+85 to T+105: polish
-Animations on the funnel and cards, empty and error states, copy text. Merge everything to `main` by T+100 and redeploy. Nothing new after T+100.
+Animations on the funnel and cards, empty and error states, copy text. Merge everything to `main` by T+100; the user redeploys to Cloudflare. Nothing new after T+100.
 
 ## T+105: feature freeze
 - T+105 to T+120: rehearse DEMO.md twice on the deployed URL with a timer. Fix only blockers, and only on `main`.
@@ -47,7 +47,7 @@ Animations on the funnel and cards, empty and error states, copy text. Merge eve
 ## Post-freeze (at least 90 min)
 | Min | Task | Who |
 |---|---|---|
-| 0-10 | Deploy check: cold load, all 3 scenarios, upload, contain, report download | user + main |
+| 0-10 | Deploy check on the Cloudflare URL: cold load, all 3 scenarios, upload, contain, report download | user + main |
 | 10-35 | Record the demo video (one take of DEMO.md, about 3-4 min); upload unlisted to YouTube; this is also the backup video | user |
 | 35-65 | 6-slide deck (DEMO.md §Deck), export PDF | user + any session |
 | 65-75 | README: fill the 4 links and credits; make sure judges can open the repo | claude-md lane or main |

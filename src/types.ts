@@ -1,6 +1,7 @@
 // src/types.ts: Signal in the Noise shared contract. LOCKED. Source: docs/CONTRACT.md
 
-export type ScenarioId = 'cred-stuffing' | 'api-key-abuse' | 'normal' | 'upload';
+// 'mixed' (Round 3): the one bundled sample log with several attacks plus normal traffic.
+export type ScenarioId = 'cred-stuffing' | 'api-key-abuse' | 'normal' | 'mixed' | 'upload';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -25,7 +26,10 @@ export type RuleId =
   | 'R2_SUSPICIOUS_LOGIN'
   | 'R3_BULK_EXPORT'
   | 'R4_KEY_ABUSE'
-  | 'R5_PRIVESC';
+  | 'R5_PRIVESC'
+  | 'R6_PATH_SCAN'       // Round 3
+  | 'R7_INJECTION'       // Round 3
+  | 'R8_BRUTE_FORCE';    // Round 3
 
 export type EntityKind = 'ip' | 'user' | 'apiKey' | 'session';
 
@@ -114,6 +118,18 @@ export interface AnalyzeResponse {
   chains: AttackChain[];
   assessments: AiAssessment[]; // one per chain; empty when no chains (AI not called)
   economics: Economics;
+  unlocked?: boolean;      // Round 3: true when the owner password was accepted (live AI + email allowed)
+  alert?: AlertStatus;     // Round 3: outcome of the admin alert email for this request
+}
+
+/** Round 3. What the policy does with one chain's risk score (respond: `decide`). */
+export type AutoDecision = 'auto-block' | 'needs-approval' | 'watch';
+
+/** Round 3. Result of the admin alert email. Never contains the full address or any key. */
+export interface AlertStatus {
+  status: 'sent' | 'skipped' | 'failed';
+  to?: string;             // masked, e.g. "j***@example.test"
+  reason?: string;         // one plain sentence when skipped or failed
 }
 
 export interface RemediationPlan {

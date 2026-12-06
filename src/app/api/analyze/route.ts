@@ -1,0 +1,61 @@
+// POST /api/analyze: stateless (D6). Stage 1 detect, Stage 2 via AssessFn per chain, economics.
+import type { AnalyzeRequest, AnalyzeResponse, LogEvent, ScenarioId } from "@/types";
+import { detect } from "@/engine/detect";
+import { assess } from "@/ai/assess";
+import { economics } from "@/respond/economics";
+
+const SCENARIOS: ScenarioId[] = ["cred-stuffing", "api-key-abuse", "normal", "upload"];
+const MAX_EVENTS = 20_000;
+const STAGE2_TIMEOUT_MS = 4000;
+
+const bad = (status: number, error: string) => Response.json({ error }, { status });
+
+function isEvent(x: unknown): x is LogEvent {
+  if (!x || typeof x !== "object") return false;
+  const e = x as Record<string, unknown>;
+  return (
+    typeof e.id === "string" &&
+    typeof e.ts === "string" &&
+    typeof e.ip === "string" &&
+    typeof e.method === "string" &&
+    typeof e.path === "string" &&
+    typeof e.status === "number" &&
+    typeof e.bytes === "number"
+  );
+}
+
+export async function POST(req: Request): Promise<Response> {
+  let body: Partial<AnalyzeRequest>;
+  try {
+    body = (await req.json()) as Partial<AnalyzeRequest>;
+  } catch {
+    return bad(400, "Body must be JSON: { scenario, events }");
+  }
+  const scenario = body?.scenario;
+  const events = body?.events;
+  if (!scenario || !SCENARIOS.includes(scenario)) return bad(400, "Unknown scenario");
+  if (!Array.isArray(events)) return bad(400, "events must be an array of LogEvent");
+  if (events.length > MAX_EVENTS) return bad(413, `Too many events (max ${MAX_EVENTS})`);
+  if (!events.every(isEvent)) return bad(400, "events contains an invalid LogEvent");
+
+  const { stats, hits, chains } = detect(events, scenario);
+
+  // Hard rule 4: the LLM only sees each chain's flagged events. With 0 chains it is not called.
+  const byId = new Map(events.map((e) => [e.id, e]));
+  const assessments = await Promise.all(
+    chains.map((chain) => {
+      const ids = new Set(chain.steps.flatMap((s) => s.eventIds));
+      const flagged = [...ids].map((id) => byId.get(id)).filter((e): e is LogEvent => !!e);
+      return assess(chain, flagged, { timeoutMs: STAGE2_TIMEOUT_MS });
+    }),
+  );
+
+  const res: AnalyzeResponse = {
+    stats,
+    hits,
+    chains,
+    assessments,
+    economics: economics({ events, stats, hits, chains }),
+  };
+  return Response.json(res);
+}

@@ -45,7 +45,7 @@ export function LogFeed({ inc }: { inc: Incident }) {
     <section className="panel" aria-label="Log stream">
       <div className="panel-head">
         <div style={{ display: "flex", alignItems: "center", gap: ".5rem", minWidth: 0 }}>
-          <span className="label">Log stream</span>
+          <span className="label" style={{ whiteSpace: "nowrap" }}>Log stream</span>
           <span className="mono faint" style={{ fontSize: ".75rem" }}>{fmtN(total)}</span>
           {s.status === "contained" && chainIps.length ? (
             <span className="follow">{chainIps.length > 1 ? `Following ${chainIps.length} attacker IPs` : `Following ${chainIps[0]}`}</span>

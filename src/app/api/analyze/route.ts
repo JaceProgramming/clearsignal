@@ -4,7 +4,7 @@ import { detect } from "@/engine/detect";
 import { assess } from "@/ai/assess";
 import { economics } from "@/respond/economics";
 
-const SCENARIOS: ScenarioId[] = ["cred-stuffing", "api-key-abuse", "normal", "upload"];
+const SCENARIOS: ScenarioId[] = ["cred-stuffing", "api-key-abuse", "normal", "mixed", "upload"];
 const MAX_EVENTS = 20_000;
 const STAGE2_TIMEOUT_MS = 4000;
 

@@ -1,7 +1,7 @@
 // H4 "Why flagged": observed evidence vs rule threshold for one chain step.
 // Pure. Numbers come from the step's own events and from THRESHOLDS / WINDOWS in detect.ts.
-import type { ChainStep, LogEvent, RuleId } from "@/types";
-import { THRESHOLDS, WINDOWS } from "./detect";
+import type { AttackChain, ChainStep, LogEvent, RuleHit, RuleId } from "@/types";
+import { THRESHOLDS, WINDOWS, injectionKind, isFailedLogin, isProbeMiss } from "./detect";
 
 const SEC = 1000;
 const MIN = 60 * SEC;
@@ -14,6 +14,9 @@ export const RULE_CONDITION: Record<RuleId, string> = {
   R3_BULK_EXPORT: `One user, session or key downloads from /export within ${WINDOWS.R3 / MIN} min: at least ${THRESHOLDS.R3_REQUESTS} requests or at least ${THRESHOLDS.R3_BYTES / MB} MB.`,
   R4_KEY_ABUSE: `One API key used from at least ${THRESHOLDS.R4_IPS} different IPs within ${WINDOWS.R4 / MIN} min.`,
   R5_PRIVESC: `A successful /admin call by a user or key whose known role is not admin.`,
+  R6_PATH_SCAN: `At least ${THRESHOLDS.R6_RESPONSES} not-found or forbidden answers (404 or 403) to one IP on at least ${THRESHOLDS.R6_PATHS} different paths within ${WINDOWS.R6 / SEC} s.`,
+  R7_INJECTION: `At least ${THRESHOLDS.R7_REQUESTS} requests from one IP within ${WINDOWS.R7 / MIN} min whose address carries SQL injection, path traversal or script injection.`,
+  R8_BRUTE_FORCE: `At least ${THRESHOLDS.R8_FAILS} failed logins on one account from one IP within ${WINDOWS.R8 / MIN} min.`,
 };
 
 type Row = { label: string; observed: number; threshold: number; unit: string; op: ">=" | "<="; met: boolean };
@@ -74,5 +77,34 @@ export function explainStep(step: ChainStep, events: LogEvent[]): Row[] {
       const calls = evs.filter((e) => e.path.startsWith("/admin") && e.status >= 200 && e.status < 300 && e.role !== undefined && e.role !== "admin");
       return [row("Admin calls by a non-admin role", calls.length, THRESHOLDS.R5_CALLS, "calls", ">=")];
     }
+    case "R6_PATH_SCAN": {
+      const misses = evs.filter(isProbeMiss);
+      return [
+        row("Not-found or forbidden answers", misses.length, THRESHOLDS.R6_RESPONSES, "answers", ">="),
+        row("Distinct paths probed", new Set(misses.map((e) => e.path)).size, THRESHOLDS.R6_PATHS, "paths", ">="),
+        row("Time window", Math.round(spanMs(misses) / SEC), WINDOWS.R6 / SEC, "s", "<="),
+      ];
+    }
+    case "R7_INJECTION": {
+      const bad = evs.filter((e) => injectionKind(e.path) !== undefined);
+      return [
+        row("Requests carrying injection", bad.length, THRESHOLDS.R7_REQUESTS, "requests", ">="),
+        row("Time window", round1(spanMs(bad) / MIN), WINDOWS.R7 / MIN, "min", "<="),
+      ];
+    }
+    case "R8_BRUTE_FORCE": {
+      const fails = evs.filter(isFailedLogin);
+      return [
+        row("Failed logins on one account", fails.length, THRESHOLDS.R8_FAILS, "logins", ">="),
+        row("Time window", round1(spanMs(fails) / MIN), WINDOWS.R8 / MIN, "min", "<="),
+      ];
+    }
   }
+}
+
+/** Round 3 "Watching": hits that are not a step of any chain. These never reach the AI. */
+export function watchHits(hits: RuleHit[], chains: AttackChain[]): RuleHit[] {
+  const inChain = new Set<string>();
+  for (const c of chains) for (const s of c.steps) inChain.add(`${s.rule}\u0000${s.ts}\u0000${s.eventIds.join(",")}`);
+  return hits.filter((h) => !inChain.has(`${h.rule}\u0000${h.firstTs}\u0000${h.eventIds.join(",")}`));
 }

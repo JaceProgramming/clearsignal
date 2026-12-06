@@ -17,10 +17,11 @@ export const TARGET_RAW: Record<BundledScenario, number> = {
   "cred-stuffing": 1240,
   "api-key-abuse": 1180,
   normal: 1050,
+  mixed: 3500,
 };
 
-const PREFIX: Record<BundledScenario, string> = { "cred-stuffing": "A", "api-key-abuse": "B", normal: "N" };
-const SEED: Record<BundledScenario, number> = { "cred-stuffing": 1101, "api-key-abuse": 2202, normal: 3303 };
+const PREFIX: Record<BundledScenario, string> = { "cred-stuffing": "A", "api-key-abuse": "B", normal: "N", mixed: "M" };
+const SEED: Record<BundledScenario, number> = { "cred-stuffing": 1101, "api-key-abuse": 2202, normal: 3303, mixed: 4404 };
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;

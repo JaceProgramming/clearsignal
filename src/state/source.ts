@@ -11,7 +11,7 @@ import { attackerStream } from "@/respond/attackerStream";
 import { mockAttackerStream, mockDataset } from "@/mocks/data";
 import { fallbackReport } from "./report";
 
-export const USE_MOCKS = true;
+export const USE_MOCKS = false;
 
 type Bundled = Exclude<ScenarioId, "upload">;
 

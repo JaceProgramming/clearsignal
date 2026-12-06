@@ -230,9 +230,10 @@ export function useIncident() {
       if (!events.length) throw new Error("no log lines found");
       start("upload", events, { name: file.name, events }, { err: false, text: `${file.name}: ${events.length.toLocaleString("en-US")} lines` });
     } catch (err) {
-      patch({ uploadMsg: { err: true, text: `We could not read ${file.name}: ${(err as Error).message}.` } });
+      patch({ uploadMsg: { err: true, text: `We could not read ${file.name}. Please use a web server access log (up to 2 MB).` } });
+      audit("system", "Upload rejected", `${file.name}: ${(err as Error).message}`);
     }
-  }, [patch, start]);
+  }, [audit, patch, start]);
 
   const reset = useCallback(() => {
     clearTimers();

@@ -20,11 +20,11 @@ export function VerdictView({ inc, verdict }: { inc: Incident; verdict: Verdict 
         <span>{verdict.sentence}</span>
       </p>
       <ul className="summary">
-        <li>{fmtN(st.raw)} lines read</li>
+        <li>{fmtN(st.raw)} lines read{inc.s.scenario === "upload" && inc.s.upload ? <> from {inc.s.upload.name}</> : null}</li>
         <li>{st.droppedPct.toFixed(1)}% ignored as normal</li>
         <li>{fmtN(chains)} incident{chains === 1 ? "" : "s"}</li>
         <li>AI: <b>{ai}</b></li>
-        <li>{emailLine(r.alert)}</li>
+        {chains ? <li>{emailLine(r.alert)}</li> : null}
       </ul>
     </section>
   );

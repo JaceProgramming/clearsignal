@@ -1,4 +1,4 @@
-// Signal in the Noise · prototype preview (D16)
+// ClearSignal · prototype preview (D16)
 // Assets-only Worker: serves this folder as static files. No build step, no Worker script.
 // Deploying is a user action (D14): `npx wrangler deploy`, run from this folder after `wrangler login`.
 {

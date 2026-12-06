@@ -76,7 +76,7 @@ function fallbackPlan(c: AttackChain): RemediationPlan {
   return {
     chainId: c.id,
     attackerIps: ips,
-    nginxRule: [`# Signal in the Noise · ${c.id}`, ...ips.map((ip) => `deny ${ip};`)].join("\n"),
+    nginxRule: [`# ClearSignal · ${c.id}`, ...ips.map((ip) => `deny ${ip};`)].join("\n"),
     wafRule: `SecRule REMOTE_ADDR "@ipMatch ${ips.join(",")}" \\\n  "id:900100,phase:1,deny,status:403,msg:'sitn ${c.id}'"`,
     revokeCommands: [
       ...c.entities.users.map((u) => `app-admin sessions revoke --user ${u} --all`),

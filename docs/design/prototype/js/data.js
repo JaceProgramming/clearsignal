@@ -1,4 +1,4 @@
-// Signal in the Noise · clickable prototype · fake data shaped like docs/CONTRACT.md
+// ClearSignal · clickable prototype · fake data shaped like docs/CONTRACT.md
 // Deterministic (seeded) so every reload shows the same numbers.
 // Counts follow docs/DETECTION.md section 4 (A: 1,240 / B: 1,180 / C: 1,050).
 // This is NOT the detection engine: hits are tagged at generation time.
@@ -156,7 +156,7 @@
       };
       plan = {
         chainId: 'chain-A1', attackerIps: ['203.0.113.7'],
-        nginxRule: '# Signal in the Noise · chain-A1\ndeny 203.0.113.7;',
+        nginxRule: '# ClearSignal · chain-A1\ndeny 203.0.113.7;',
         wafRule: 'SecRule REMOTE_ADDR "@ipMatch 203.0.113.7" \\\n  "id:900101,phase:1,deny,status:403,msg:\'sitn chain-A1\'"',
         revokeCommands: ['app-admin sessions revoke --user m.chen --all', 'app-admin users force-reset --user m.chen'],
       };
@@ -180,7 +180,7 @@
       };
       plan = {
         chainId: 'chain-B1', attackerIps: chain.entities.ips,
-        nginxRule: '# Signal in the Noise · chain-B1\ndeny 198.51.100.23;\ndeny 198.51.100.24;\ndeny 198.51.100.25;',
+        nginxRule: '# ClearSignal · chain-B1\ndeny 198.51.100.23;\ndeny 198.51.100.24;\ndeny 198.51.100.25;',
         wafRule: 'SecRule REMOTE_ADDR "@ipMatch 198.51.100.23,198.51.100.24,198.51.100.25" \\\n  "id:900102,phase:1,deny,status:403,msg:\'sitn chain-B1\'"',
         revokeCommands: ['app-admin keys revoke key_ci_7f3a', 'app-admin users delete --created-by key_ci_7f3a --since 14:00Z'],
       };

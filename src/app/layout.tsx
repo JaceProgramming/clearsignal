@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Signal in the Noise",
+  title: "ClearSignal",
   description: "Turns a flood of logs into one attack story.",
 };
 

@@ -51,12 +51,12 @@ export function buildAlertEmail(input: {
 
   const n = blocked.length;
   const what = anyAuto ? (n === 1 ? "Attack blocked" : `${n} attacks blocked`) : "Attack found";
-  const subject = `[Signal in the Noise] ${input.test ? "Test alert: " : ""}${what}: ${blocked[0].d.headline}`;
+  const subject = `[ClearSignal] ${input.test ? "Test alert: " : ""}${what}: ${blocked[0].d.headline}`;
   const intro =
     (input.test ? "This is a test alert you sent from the dashboard. " : "") +
     (anyAuto
-      ? `Signal in the Noise blocked ${n === 1 ? "an attack" : `${n} attacks`} for you. Here is what happened and what to do next.`
-      : "Signal in the Noise found an attack. Here is what happened and what to do next.");
+      ? `ClearSignal blocked ${n === 1 ? "an attack" : `${n} attacks`} for you. Here is what happened and what to do next.`
+      : "ClearSignal found an attack. Here is what happened and what to do next.");
   const did = (b: Blocked) =>
     !b.auto
       ? "Nothing was blocked yet. The risk is below 90, so it waits for your OK in the dashboard."

@@ -1,8 +1,10 @@
-# Signal in the Noise
+# ClearSignal
+
+_Find the signal in the noise._
 
 **One button answers "Are we under attack?"** for a small team with no security staff.
 
-Signal in the Noise reads thousands of server log lines, sets the normal ones aside with plain rules, and sends only the few linked "attack stories" to an AI for a plain-English explanation and a risk score. The most dangerous attack is blocked automatically and the owner gets an email.
+ClearSignal reads thousands of server log lines, sets the normal ones aside with plain rules, and sends only the few linked "attack stories" to an AI for a plain-English explanation and a risk score. The most dangerous attack is blocked automatically and the owner gets an email.
 
 | | Link |
 |---|---|
@@ -10,7 +12,9 @@ Signal in the Noise reads thousands of server log lines, sets the normal ones as
 | Advanced view | https://signal-in-the-noise.simjae325.workers.dev/?advanced=1 |
 | Demo video | _TODO: YouTube (unlisted)_ |
 | Pitch deck | _TODO: PDF link_ |
-| Repository | https://github.com/JaceProgramming/signal-in-the-noise |
+| Repository | https://github.com/JaceProgramming/clearsignal |
+
+The live app keeps its original address from when the project was called Signal in the Noise.
 
 ![Result screen: 1 attack blocked, risk gauge at 92, 3,500 lines checked, four incidents](docs/images/result.jpg)
 
@@ -82,8 +86,8 @@ Switch it on in **Settings** or add `?advanced=1`. It shows the pipeline, the ru
 Requirements: **Node.js 20 or later** and npm.
 
 ```bash
-git clone https://github.com/JaceProgramming/signal-in-the-noise.git
-cd signal-in-the-noise
+git clone https://github.com/JaceProgramming/clearsignal.git
+cd clearsignal
 npm install
 npm run dev
 ```

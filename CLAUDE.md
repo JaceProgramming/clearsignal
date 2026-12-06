@@ -1,4 +1,4 @@
-# Signal in the Noise
+# ClearSignal
 
 Hackathon project (event day: 2026-12-06, submission by 15:45). **Current plan: `docs/ROUND3.md`** (one-button screen, 8 rules, auto-block + alert email, owner password); it wins over ROUND2 and the UI rules where they differ. Coordinating session is `signal-in-the-noise-2c`. A dashboard that turns a flood of logs into one attack story: a TypeScript rule engine (Stage 1) drops about 99% of noise, and only the correlated chain goes to Gemini 3.1 Flash-Lite (Stage 2, live only in local dev). For SME IT teams and solo devs without a SOC. Single Next.js App Router + Tailwind v4 + TypeScript repo on Cloudflare Workers via vinext, in-memory state, synthetic data only.
 
@@ -40,7 +40,7 @@ Until the event starts, the repo holds only instructions and guides: no `package
 9. Refer to secret and env files only generically ("the local env file"). Never name them in commands; a machine guard blocks it. Secrets are `GEMINI_API_KEY`, `RESEND_API_KEY`, `ALERT_EMAIL_TO`, `OWNER_PASSWORD` (optional `ALERT_EMAIL_FROM`). The user sets them, locally and (user decision 2026-12-06, replaces D15) on the Cloudflare Worker. Live AI and email run only when the request carries the owner password; every other visitor gets the cached fallback and no email. Never commit, log or return any of these values, including the admin address.
 10. Cloudflare login (`npx cf auth login`), secrets and production deploys are user actions (`docs/DEPLOY.md`). Claude runs `deploy:preview` only when asked (D14).
 
-11. Touch ONLY Signal in the Noise (user rule, 2026-12-06). Never modify, deploy, delete or reconfigure any other repo, folder, Cloudflare resource or already-published site. The Cloudflare account holds production Workers; the only names this project may use are `signal-in-the-noise` and `signal-in-the-noise-demo`.
+11. Touch ONLY ClearSignal (user rule, 2026-12-06; renamed from Signal in the Noise the same day: repo `JaceProgramming/clearsignal`, folder `clearsignal`, while the Worker and its URL keep the old name). Never modify, deploy, delete or reconfigure any other repo, folder, Cloudflare resource or already-published site. The Cloudflare account holds production Workers; the only names this project may use are `signal-in-the-noise` and `signal-in-the-noise-demo`.
 
 ## Machine guards (do not change)
 - A guard blocks commands and reads that mention env or secret files, `.git/` paths, or the bare word `env`. Rephrase; don't try to bypass it.

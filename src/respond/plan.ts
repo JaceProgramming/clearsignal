@@ -21,7 +21,7 @@ function sessionsOf(chain: AttackChain, events: LogEvent[]): string[] {
 export const buildPlan: PlanFn = (chain, events) => {
   const ips = attackerIps(chain, events);
   const nginxRule = [
-    `# Signal in the Noise: block attacker IPs for chain ${chain.id}`,
+    `# ClearSignal: block attacker IPs for chain ${chain.id}`,
     ...ips.map((ip) => `deny ${ip};`),
     "allow all;",
   ].join("\n");

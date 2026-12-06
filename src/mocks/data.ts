@@ -161,7 +161,7 @@ function build(scenario: MockScenario): MockDataset {
     };
     plan = {
       chainId: "chain-A1", attackerIps: ["203.0.113.7"],
-      nginxRule: "# Signal in the Noise · chain-A1\ndeny 203.0.113.7;",
+      nginxRule: "# ClearSignal · chain-A1\ndeny 203.0.113.7;",
       wafRule: "SecRule REMOTE_ADDR \"@ipMatch 203.0.113.7\" \\\n  \"id:900101,phase:1,deny,status:403,msg:'sitn chain-A1'\"",
       revokeCommands: ["app-admin sessions revoke --user m.chen --all", "app-admin users force-reset --user m.chen"],
     };
@@ -186,7 +186,7 @@ function build(scenario: MockScenario): MockDataset {
     };
     plan = {
       chainId: "chain-B1", attackerIps: ips,
-      nginxRule: "# Signal in the Noise · chain-B1\n" + ips.map((i) => `deny ${i};`).join("\n"),
+      nginxRule: "# ClearSignal · chain-B1\n" + ips.map((i) => `deny ${i};`).join("\n"),
       wafRule: `SecRule REMOTE_ADDR "@ipMatch ${ips.join(",")}" \\\n  "id:900102,phase:1,deny,status:403,msg:'sitn chain-B1'"`,
       revokeCommands: ["app-admin keys revoke key_ci_7f3a", "app-admin users delete --created-by key_ci_7f3a --since 14:00Z"],
     };

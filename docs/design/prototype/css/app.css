@@ -1,4 +1,4 @@
-/* Signal in the Noise · clickable prototype
+/* ClearSignal · clickable prototype
    Tokens = docs/DESIGN.md section 3 (same names as the Tailwind v4 @theme block).
    Plain CSS so the prototype works offline with no CDN. Fonts: system fallbacks
    (Inter / JetBrains Mono are used if installed; the app self-hosts them via next/font). */

@@ -3,7 +3,7 @@
 At T+0 the code block below is pasted unchanged into `src/types.ts`, which is then locked by a hook. Every session imports types only from `@/types`. Proposed changes go to the coordinating session first and need the user's unlock.
 
 ```ts
-// src/types.ts: Signal in the Noise shared contract. LOCKED. Source: docs/CONTRACT.md
+// src/types.ts: ClearSignal shared contract. LOCKED. Source: docs/CONTRACT.md
 
 // 'mixed' (Round 3): the one bundled sample log with several attacks plus normal traffic.
 export type ScenarioId = 'cred-stuffing' | 'api-key-abuse' | 'normal' | 'mixed' | 'upload';

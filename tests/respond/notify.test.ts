@@ -90,7 +90,7 @@ describe("notifyAdmin: send", () => {
     const email = buildAlertEmail(i)!;
     expect(apiKey).toBe(KEY);
     expect(msg).toMatchObject({ from: DEFAULT_FROM, to: ADDRESS, subject: email.subject, html: email.html, text: email.text });
-    expect(DEFAULT_FROM).toBe("Signal in the Noise <onboarding@resend.dev>");
+    expect(DEFAULT_FROM).toBe("ClearSignal <onboarding@resend.dev>");
     expect(msg.idempotencyKey.startsWith(email.signature)).toBe(true);
     expect(leaks(r)).toBe(false);
   });

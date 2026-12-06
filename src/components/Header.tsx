@@ -32,7 +32,7 @@ export function Header({ inc, done }: { inc: Incident; done: boolean }) {
     <header className="hdr">
       <div className="hdr-brand">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4l2-6 3 12 3-9 2 3h6" stroke="var(--color-ai)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        <b>Signal in the Noise</b>
+        <b>ClearSignal</b>
       </div>
       <div className="hdr-tools" ref={wrap}>
         {done ? <button type="button" className="btn-2 small" onClick={() => inc.check("sample")}>Check again</button> : null}

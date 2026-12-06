@@ -1,4 +1,4 @@
-# Signal in the Noise: team guide (English)
+# ClearSignal: team guide (English)
 
 **Live app:** https://signal-in-the-noise.simjae325.workers.dev
 
@@ -72,7 +72,7 @@ Checked on the live app:
 - Refresh the page before recording. Read numbers from the screen; don't round them differently.
 - Say "cached AI answer" honestly if asked; don't claim it blocks real servers.
 
-# Signal in the Noise: 팀 가이드 (한국어)
+# ClearSignal: 팀 가이드 (한국어)
 
 **배포 주소:** https://signal-in-the-noise.simjae325.workers.dev
 
@@ -146,7 +146,7 @@ Checked on the live app:
 - 녹화 전에 페이지를 새로고침하세요. 숫자는 화면에 나온 그대로 읽으세요.
 - 질문을 받으면 "저장된 AI 답변(cached)"이라고 솔직히 말하고, 실제 서버를 막는다고 말하지 마세요.
 
-# Signal in the Noise：团队指南（简体中文）
+# ClearSignal：团队指南（简体中文）
 
 **在线地址：** https://signal-in-the-noise.simjae325.workers.dev
 
@@ -220,7 +220,7 @@ Checked on the live app:
 - 录制前先刷新页面。数字按屏幕上显示的读，不要另行四舍五入。
 - 被问到时，坦白说是"预存的 AI 回答（cached）"，不要说它能拦截真实服务器。
 
-# Signal in the Noise: panduan pasukan (Bahasa Melayu)
+# ClearSignal: panduan pasukan (Bahasa Melayu)
 
 **Aplikasi dalam talian:** https://signal-in-the-noise.simjae325.workers.dev
 

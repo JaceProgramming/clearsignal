@@ -1,4 +1,4 @@
-# Signal in the Noise: full briefing and guide for the slides and the report
+# ClearSignal: full briefing and guide for the slides and the report
 
 This file is for someone who has never seen the project. Part A explains everything: the background, the idea, the whole system and the links. Part B says exactly what to put in the 6-slide deck and in the written report. You can make both files from this document alone.
 
@@ -10,9 +10,11 @@ It describes the product as it is now (Round 3.2, 2026-12-06). `README.md` and `
 |---|---|
 | Live app (published domain) | https://signal-in-the-noise.simjae325.workers.dev |
 | Advanced view of the live app | https://signal-in-the-noise.simjae325.workers.dev/?advanced=1 |
-| Source code | https://github.com/JaceProgramming/signal-in-the-noise |
+| Source code | https://github.com/JaceProgramming/clearsignal |
 | Demo video (YouTube, unlisted) | TODO: add the link |
 | Deck (PDF) | TODO: add the link |
+
+The product was renamed from "Signal in the Noise" to **ClearSignal** on 2026-12-06. The live app keeps its original address. Use "ClearSignal" in the deck, the report and the video; "Find the signal in the noise" works as the tagline.
 
 Team name: **Elephant**. Member names and roles: TODO.
 
@@ -21,7 +23,7 @@ Team name: **Elephant**. Member names and roles: TODO.
 # Part A. What the project is
 
 ## A1. In one sentence
-Signal in the Noise reads thousands of server log lines, sets aside the normal ones with simple rules, sends only the few suspicious "attack stories" to an AI for a plain-English explanation, blocks the most dangerous one by itself and emails the owner.
+ClearSignal reads thousands of server log lines, sets aside the normal ones with simple rules, sends only the few suspicious "attack stories" to an AI for a plain-English explanation, blocks the most dangerous one by itself and emails the owner.
 
 ## A2. Background: the problem
 - Every server writes a **log**: one line per request, with the time, the visitor's address (IP), the page and the result. A small business produces thousands of lines an hour.

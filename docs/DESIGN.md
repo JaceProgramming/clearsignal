@@ -1,4 +1,4 @@
-# Design system: Signal in the Noise
+# Design system: ClearSignal
 
 Owner: `design`. Consumers: the `ui` lane, and `respond` for the user-facing strings it generates.
 Precedence: `docs/DECISIONS.md` > `docs/CONTRACT.md` > this file. If this file contradicts either of those, they win. Raise the conflict with `signal-in-the-noise-bf`.
@@ -119,7 +119,7 @@ Props use contract types (`@/types`). Store-level names are suggestions for `ui`
 
 | Component | Props | States / notes |
 |---|---|---|
-| `TopBar` | composes the five below | single row; wraps nothing; brand is "Signal in the Noise" + small mark |
+| `TopBar` | composes the five below | single row; wraps nothing; brand is "ClearSignal" + small mark |
 | `ScenarioPicker` | `scenario: ScenarioId`, `onSelect`, `onUpload(file)`, `uploadError?: string`, `disabled` | segmented: "Cred Stuffing → Exfil", "API Key Abuse → PrivEsc", "Normal Traffic", "Upload…". Upload: idle / drag-over (dashed ai border) / parsing / error (one line, breach text, D7) / loaded (shows filename + count) |
 | `SimulateButton` | `scenario`, `status`, `onRun` | label per D8: "▶ Simulate Attack" / "▶ Run Stress Test"; disabled while streaming/analyzing ("Replaying…" / "Analyzing…"); after a run: "↻ Replay". A small "↺ Reset" next to the brand returns to idle (demo rehearsal) |
 | `FunnelBar` | `status`, `stats?: Stage1Stats`, `stage2Ms?`, `aiSource?` | three tiles RAW → FLAGGED (with "{droppedPct}% dropped") → CHAINS, proportional bar under them, timings line below |

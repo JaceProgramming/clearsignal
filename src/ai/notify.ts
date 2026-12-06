@@ -5,7 +5,7 @@ import type { AiAssessment, AlertStatus, AttackChain, RuleHit, Stage1Stats } fro
 import { buildAlertEmail } from "@/respond/alertEmail";
 
 export const RESEND_URL = "https://api.resend.com/emails";
-export const DEFAULT_FROM = "Signal in the Noise <onboarding@resend.dev>";
+export const DEFAULT_FROM = "ClearSignal <onboarding@resend.dev>";
 export const MAIL_TIMEOUT_MS = 3000;
 export const IDEMPOTENCY_WINDOW_MS = 5 * 60_000;
 

@@ -40,13 +40,26 @@ export async function analyze(scenario: ScenarioId, events: LogEvent[]): Promise
   return (await res.json()) as AnalyzeResponse;
 }
 
-export function plansFor(scenario: ScenarioId, chains: AttackChain[], events: LogEvent[]): RemediationPlan[] {
-  const mock = scenario !== "upload" ? mockDataset(scenario).plans : [];
+export function plansFor(_scenario: ScenarioId, chains: AttackChain[], events: LogEvent[]): RemediationPlan[] {
   return chains.map((c) => {
     const p = buildPlan(c, events);
-    if (p.nginxRule) return p;
-    return mock.find((m) => m.chainId === c.id) ?? p;
+    return p.nginxRule ? p : fallbackPlan(c);
   });
+}
+
+/** Used only while respond's buildPlan is a stub: derived from the chain's entities. */
+function fallbackPlan(c: AttackChain): RemediationPlan {
+  const ips = c.entities.ips;
+  return {
+    chainId: c.id,
+    attackerIps: ips,
+    nginxRule: [`# Signal in the Noise · ${c.id}`, ...ips.map((ip) => `deny ${ip};`)].join("\n"),
+    wafRule: `SecRule REMOTE_ADDR "@ipMatch ${ips.join(",")}" \\\n  "id:900100,phase:1,deny,status:403,msg:'sitn ${c.id}'"`,
+    revokeCommands: [
+      ...c.entities.users.map((u) => `app-admin sessions revoke --user ${u} --all`),
+      ...c.entities.apiKeys.map((k) => `app-admin keys revoke ${k}`),
+    ],
+  };
 }
 
 export function streamFor(chain: AttackChain, startTs: string) {

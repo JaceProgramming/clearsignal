@@ -22,7 +22,7 @@ export function Progress({ inc }: { inc: Incident }) {
     <section className="progress" aria-label="Checking your logs">
       <ol className="steps" aria-live="polite">
         {steps.map((x) => (
-          <li key={x.text} className={x.st}>
+          <li key={x.text} className={"is-" + x.st}>
             <span className="step-icon" aria-hidden="true">{x.st === "done" ? "✓" : x.st === "active" ? <span className="spinner" /> : "○"}</span>
             <span className="step-text">{x.text}</span>
             <span className="step-count">{x.count}</span>

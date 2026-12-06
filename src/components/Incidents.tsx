@@ -31,7 +31,7 @@ export function VerdictView({ inc, verdict }: { inc: Incident; verdict: Verdict 
 }
 
 const TIER: Record<AutoDecision, { icon: string; word: string }> = {
-  "auto-block": { icon: "⛔", word: "Serious" },
+  "auto-block": { icon: "▲", word: "Serious" },
   "needs-approval": { icon: "⚠", word: "Needs your OK" },
   watch: { icon: "◔", word: "Low risk" },
 };

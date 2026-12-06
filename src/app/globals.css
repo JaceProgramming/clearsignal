@@ -112,9 +112,9 @@ button:disabled { cursor: not-allowed; }
 .steps .step-text { flex: 1 1 12rem; min-width: 0; font-weight: 600; }
 .steps .step-count { margin-left: 2.25rem; font-variant-numeric: tabular-nums; color: var(--color-ink-muted); }
 @media (min-width: 560px) { .steps .step-count { margin-left: auto; } }
-.steps li.todo { color: var(--color-ink-faint); }
-.steps li.done .step-icon { color: var(--color-contained); }
-.steps li.active .step-icon { color: var(--color-ai); }
+.steps li.is-todo { color: var(--color-ink-faint); }
+.steps li.is-done .step-icon { color: var(--color-contained); }
+.steps li.is-active .step-icon { color: var(--color-ai); }
 
 /* verdict */
 .verdict { padding: 1.25rem; border-radius: var(--radius-card); border: 2px solid var(--color-contained); background: var(--color-contained-bg); }

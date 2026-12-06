@@ -88,3 +88,21 @@ describe("access logs (H6)", () => {
     expect(() => parseUpload(text, "access.log")).toThrow("No valid access-log lines found");
   });
 });
+
+describe("access-log demo check (B and Normal)", () => {
+  it("Normal survives the round trip with 0 hits", () => {
+    const parsed = parseUpload(toAccessLog(loadScenario("normal")), "access.log");
+    expect(parsed).toHaveLength(1050);
+    const r = detect(parsed, "upload");
+    expect(r.hits).toHaveLength(0);
+    expect(r.stats).toMatchObject({ raw: 1050, flagged: 0, chains: 0, droppedPct: 100 });
+  });
+
+  it("B parses without crashing; with API key and role gone, no rule can see the key attack", () => {
+    const parsed = parseUpload(toAccessLog(loadScenario("api-key-abuse")), "access.log");
+    expect(parsed).toHaveLength(1180);
+    const r = detect(parsed, "upload");
+    expect(r.stats.raw).toBe(1180);
+    expect(r.chains).toHaveLength(0);
+  });
+});

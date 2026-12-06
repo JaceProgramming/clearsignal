@@ -3,7 +3,7 @@
 import { writeFileSync } from "node:fs";
 import { generateScenario, type BundledScenario } from "./generate.ts";
 
-const ids: BundledScenario[] = ["cred-stuffing", "api-key-abuse", "normal"];
+const ids: BundledScenario[] = ["cred-stuffing", "api-key-abuse", "normal", "mixed"];
 for (const id of ids) {
   const events = generateScenario(id);
   const file = new URL(`./scenarios/${id}.json`, import.meta.url);

@@ -18,6 +18,11 @@ Owner: `engine` implements the rules; `respond` implements the economics. Types 
 | `R3_BULK_EXPORT` | user, else sessionId, else apiKey | `GET` on a path starting `/export`, 2xx, by one principal within 5 min: >= 20 requests OR total `bytes` >= 50,000,000 | the export events inside the window |
 | `R4_KEY_ABUSE` | apiKey | one `apiKey` seen from >= 3 distinct IPs within 10 min | every event of that key inside the window |
 | `R5_PRIVESC` | user, else apiKey | a request with 2xx to a path starting `/admin` by a principal whose `role` is known and not `admin` (no role, e.g. from an access log, never fires) | each such event |
+| `R6_PATH_SCAN` (Round 3) | ip | one IP gets >= 15 responses with status 404 or 403 on >= 15 distinct paths within 60 s | the probe responses inside the window |
+| `R7_INJECTION` (Round 3) | ip | >= 3 requests from one IP within 5 min whose path or query (case-insensitive, URL-decoded once) matches SQL injection, path traversal or script injection patterns | the matching requests inside the window |
+| `R8_BRUTE_FORCE` (Round 3) | user | >= 8 failed logins (`POST /login`, 401) on one `user` from one IP within 5 min | the failed logins inside the window |
+
+R6 and R7 need only an IP and a URL, so they also fire on a plain Nginx or Apache access log.
 
 Notes:
 - R2 deliberately has no "new IP for this user" clause. A travelling user is normal and must not alert (see decoys).
@@ -66,6 +71,17 @@ Step titles (`ChainStep.title`): R1 "Credential stuffing", R2 "Login from attack
 | Crawler 404s | 30 `GET` 404s from one IP | no rule watches 404s |
 
 - The same decoys are also mixed into the background traffic of A and B, so they test the rules there too.
+
+### Scenario M: `mixed`, the one sample log (Round 3; `tests/engine/mixed.test.ts`)
+- raw **3,500** (prefix `M-`, seed 4404). Output: hits **9**, flagged **85**, dropped **3,415**, droppedPct **97.6**, chains **3**, watch hits **1**.
+- Hits per rule: R1 1, R2 1, R3 2, R4 1, R5 1, R6 1, R7 1, R8 1.
+- chain-1 [R1, R2, R3] (12 / 1 / 3 events): `203.0.113.7`, `m.chen`. Same hits as scenario A. Cached riskScore **92**: blocked automatically.
+- chain-2 [R4, R5, R3] (6 / 2 / 6 events): `key_ci_7f3a`, `198.51.100.23`-`.25`. Same hits as scenario B. Cached riskScore **88**: needs approval.
+- chain-3 [R6, R7] (40 / 6 events): `203.0.113.66` probes 40 paths in 47 s, then sends 6 injection attempts within 2 min. Cached riskScore in the 70s (respond): needs approval.
+- Watch: R8 on `o.adeyemi`, **9** failed logins from `198.51.100.77` in 3 min, no success. No chain, never sent to the AI.
+- Stage 2 sees 16 / 14 / 46 flagged events for the three chains.
+- As an access log (`toAccessLog` -> `parseUpload` -> `detect`): chains **2** (chain-1 and the R6 -> R7 chain) plus the R8 watch. Chain-2 drops out because a key and a role cannot be carried in an access log.
+- All nine decoys are in the background and stay silent. Scenarios A, B and Normal are unchanged.
 
 ### Upload
 - Parsed by `src/data/parse.ts` (D7). With no chain, the UI shows the all-clear state. Not asserted beyond "does not crash and returns valid `Stage1Stats`".

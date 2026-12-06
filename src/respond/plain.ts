@@ -71,24 +71,24 @@ function storyLine(chain: AttackChain, step: ChainStep, i: number, ips: string[]
   const user = chain.entities.users[0];
   const key = chain.entities.apiKeys[0];
   const ip = stepIp(step, ips);
-  const from = ip ? ` (${ip})` : "";
+  const who = ip ? `An outside address, ${ip},` : "An outside address";
   const repeat = chain.steps.slice(0, i).some((s) => s.rule === step.rule);
   switch (step.rule) {
     case "R1_CRED_STUFFING":
-      if (repeat) return `After the block, the attacker came back from a new address${from} and kept guessing passwords.`;
-      return `One outside address${from} tried ${plural(n, "wrong password", "wrong passwords")} on several accounts.`;
+      if (repeat) return `After the block, they came back from ${ip ?? "a new address"} and kept guessing.`;
+      return `${who} tried ${plural(n, "wrong password", "wrong passwords")} on many accounts.`;
     case "R2_SUSPICIOUS_LOGIN":
       return `Then someone got into ${user ? `${user}'s account` : "an account"} from that same address.`;
     case "R3_BULK_EXPORT":
-      return `Then ${plural(n, "large file", "large files")} of company data ${n === 1 ? "was" : "were"} downloaded${user ? ` from ${user}'s account` : key ? " using that key" : ""}.`;
+      return `Then ${plural(n, "large data file", "large data files")} ${n === 1 ? "was" : "were"} downloaded${user ? ` from ${user}'s account` : key ? " using that key" : ""}.`;
     case "R4_KEY_ABUSE":
-      return `${key ? `The access key ${key}` : "An access key"} was used from ${plural(ips.length, "outside address", "different outside addresses")}.`;
+      return `${key ? `The key ${key}` : "An access key"} was used from ${plural(ips.length, "outside address", "outside addresses")}.`;
     case "R5_PRIVESC":
-      return "Then admin rights were changed, giving an account more power than it should have.";
+      return "Then an account was given admin rights it should not have.";
     case "R6_PATH_SCAN":
-      return `One outside address${from} asked for ${plural(n, "hidden page", "hidden pages")}, such as admin screens and backup files.`;
+      return `${who} looked for ${n} hidden admin and backup ${n === 1 ? "page" : "pages"}.`;
     case "R7_INJECTION":
-      return `Then it sent ${plural(n, "request", "requests")} built to trick the website into handing over data or files.`;
+      return `Then it sent ${plural(n, "request", "requests")} meant to trick the website.`;
     case "R8_BRUTE_FORCE":
       return `Someone made ${plural(n, "wrong password try", "wrong password tries")} on ${user ? `${user}'s account` : "one account"}.`;
   }
@@ -113,9 +113,9 @@ export function describeChain(
   const next: string[] = [];
   if (ips.length) next.push(`Make sure ${listOf(ips)} ${ips.length === 1 ? "is" : "are"} blocked.`);
   if (users.length) next.push(`Reset the password for ${listOf(users)} and sign ${users.length === 1 ? "that account" : "those accounts"} out everywhere.`);
-  if (apiKeys.length) next.push(`Turn off the access key ${listOf(apiKeys)} and issue a new one.`);
-  if (has("R5")) next.push("Check who has admin rights and remove anyone you do not recognise.");
-  if (has("R3")) next.push("Treat the downloaded files as leaked and check whether you must tell customers.");
+  if (apiKeys.length) next.push(`Turn off the key ${listOf(apiKeys)} and make a new one.`);
+  if (has("R5")) next.push("Check admin rights and remove anyone you do not know.");
+  if (has("R3")) next.push("Treat the downloaded files as leaked. Check if customers must know.");
   if (has("R6") || has("R7")) next.push("Ask whoever runs your website to install the latest updates.");
   if ((has("R1") || has("R8")) && !has("R2")) next.push("Turn on two-step sign-in for staff accounts.");
   if (next.length < 2) next.push("Ask your IT contact to look over the technical details.");

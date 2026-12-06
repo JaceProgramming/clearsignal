@@ -60,6 +60,11 @@ describe("describeChain", () => {
     expect(title).not.toMatch(/[.…]$/);
   });
 
+  it.each(ALL)("%s: every story line and next step is at most 12 words (ROUND3.1)", (_n, chain) => {
+    const d = describeChain(chain);
+    for (const line of [...d.story, ...d.nextSteps]) expect(line.split(/\s+/).filter(Boolean).length, line).toBeLessThanOrEqual(12);
+  });
+
   it("titles for the three mixed stories", () => {
     expect(describeChain(asMixed(chainA().chain)).title).toBe("Account break-in and data theft");
     expect(describeChain(asMixed(chainB())).title).toBe("Leaked key misused");

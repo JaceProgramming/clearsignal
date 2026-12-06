@@ -48,3 +48,9 @@ export const assess: AssessFn = async (chain, events, opts) => {
   }
   return { chainId: chain.id, ...cachedFor(chain), source: "cache", stage2Ms: performance.now() - t0 };
 };
+
+/** Cache only, never calls the network. Used when the owner password was not given (Round 3). */
+export const assessCached: AssessFn = async (chain) => {
+  const t0 = performance.now();
+  return { chainId: chain.id, ...cachedFor(chain), source: "cache", stage2Ms: performance.now() - t0 };
+};

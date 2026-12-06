@@ -41,3 +41,15 @@ describe("Gemini request and response (no network)", () => {
     expect(() => responseText({})).toThrow();
   });
 });
+
+describe("Round 3 system prompt", () => {
+  it("carries the scoring rubric and asks for plain words", () => {
+    const { chain, events } = chainA();
+    const sys = buildRequest(chain, flaggedEvents(chain, events)).systemInstruction.parts[0].text;
+    expect(sys).toMatch(/90 or higher/);
+    expect(sys).toMatch(/80 to 89/);
+    expect(sys).toMatch(/below 80/);
+    expect(sys).toMatch(/plain words/i);
+    expect(sys).toMatch(/data theft/i);
+  });
+});

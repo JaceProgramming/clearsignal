@@ -42,9 +42,30 @@ export const CACHED: Partial<Record<ScenarioId, Cached>> = {
   },
 };
 
-/** Cached assessment for a chain: the scenario entry, else built from the chain itself. */
+/** Round 3: the R6 -> R7 story (site scan, then attempts to trick the site). Probing only: below 80. */
+export const CACHED_SCAN: Cached = {
+  impact:
+    "One outside address combed the website for hidden admin pages and backup files, then sent requests designed to trick the site into handing over data or server files. These logs show probing, not a confirmed break-in: no account was used and no large download followed. Block the address, and ask whoever maintains the website to apply the latest updates and confirm those requests were rejected.",
+  mitre: [MITRE.activeScanning, MITRE.exploitPublicApp],
+  riskScore: 74,
+};
+
+/** The chain's rule sequence, e.g. "R1>R2>R3". */
+export function chainKey(chain: AttackChain): string {
+  return chain.steps.map((s) => s.rule.split("_")[0]).join(">");
+}
+
+/** Cached answers keyed by rule sequence (Round 3: one log, several stories, all with scenario 'mixed'). */
+const BY_SEQUENCE: { re: RegExp; answer: Cached }[] = [
+  { re: /^R1>R2>R3(>R1)*$/, answer: CACHED["cred-stuffing"]! }, // a pivoted chain (R1>R2>R3>R1) keeps the A answer
+  { re: /^R4>R5>R3$/, answer: CACHED["api-key-abuse"]! },
+  { re: /^R6>R7$/, answer: CACHED_SCAN },
+];
+
+/** Cached assessment for a chain: by rule sequence, else the scenario entry, else built from the chain itself. */
 export function cachedFor(chain: AttackChain): Cached {
-  const hit = CACHED[chain.scenario];
+  const key = chainKey(chain);
+  const hit = BY_SEQUENCE.find((x) => x.re.test(key))?.answer ?? CACHED[chain.scenario];
   if (hit) return hit;
   const seen = new Set<string>();
   const mitre: MitreTag[] = [];

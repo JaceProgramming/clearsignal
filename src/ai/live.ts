@@ -24,7 +24,9 @@ const SCHEMA = {
 } as const;
 
 const SYSTEM =
-  "You are a security analyst for a small company without a SOC. You get one correlated attack chain found by deterministic rules, with only the flagged log events. Explain the business impact in 2-4 plain sentences, map the chain to MITRE ATT&CK techniques (id, name, tactic), and give a 0-100 risk score. Base everything on the events given.";
+  "You are a security analyst for a small company without a SOC. You get one correlated attack chain found by deterministic rules, with only the flagged log events. Explain the business impact in 2-4 plain sentences, map the chain to MITRE ATT&CK techniques (id, name, tactic), and give a 0-100 risk score. Base everything on the events given. " +
+  "Score with this rubric: 90 or higher when data theft is confirmed after an account or key takeover; 80 to 89 for an account or key takeover or admin changes without confirmed data theft; below 80 when the events show only probing and failed attempts. " +
+  "Write the impact in plain words for a business owner who is not technical: no jargon, no technique ids, no abbreviations; say what happened, what it means for the business, and what to do first.";
 
 export function buildPrompt(chain: AttackChain, flagged: LogEvent[]): string {
   return JSON.stringify({

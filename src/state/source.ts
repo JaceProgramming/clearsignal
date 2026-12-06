@@ -7,6 +7,7 @@ import { parseUpload, toAccessLog } from "@/data/parse";
 import { explainStep, RULE_CONDITION } from "@/engine/explain";
 import { buildBrief } from "@/respond/brief";
 import { pivotStream } from "@/respond/pivot";
+import { economics } from "@/respond/economics";
 import { detect } from "@/engine/detect";
 import { buildPlan } from "@/respond/plan";
 import { buildReport } from "@/respond/report";
@@ -94,6 +95,11 @@ export function briefFor(input: { chain: AttackChain; assessment: AiAssessment; 
 /** H8: attacker pivot events (empty when the chain has no R1 step). */
 export function pivotFor(chain: AttackChain, events: LogEvent[]) {
   return pivotStream(chain, events);
+}
+
+/** H8: economics recomputed after a browser re-detect (D1: badge agrees with the funnel). */
+export function economicsFor(input: Parameters<typeof economics>[0]) {
+  return economics(input);
 }
 
 /** H8: re-run the pure Stage 1 in the browser (D17 timing included). */

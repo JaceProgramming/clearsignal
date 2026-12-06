@@ -105,7 +105,7 @@ function ChainView({ chain: c, n, assessment: a, inc }: { chain: AttackChain; n:
           ) : null}
           <div style={{ minWidth: 0 }}>
             <div className="label">Chain {n} · {c.steps.length} step{c.steps.length === 1 ? "" : "s"} · {ents.join(" · ")}</div>
-            <div className="chain-title">{c.steps[0]?.title}{c.steps.length > 1 ? ` → ${c.steps[c.steps.length - 1].title}` : ""}</div>
+            <div className="chain-title">{chainTitle(c)}{s.pivotBanner || c.steps.slice(1).some((x) => x.rule === c.steps[0]?.rule) ? <span className="pivot-chip">+ pivot</span> : null}</div>
             {a ? <div className="chips">{a.mitre.map((m) => <span key={m.id} className="mitre" title={m.tactic}>{m.id} {m.name}</span>)}</div> : null}
           </div>
         </div>
@@ -163,4 +163,12 @@ function Evidence({ rows, condition }: { rows: { label: string; observed: number
       <div className="ev-cond">{condition}</div>
     </div>
   );
+}
+
+/** First step → last step whose rule differs from the first (a pivot repeats step 1's rule). */
+function chainTitle(c: AttackChain): string {
+  const first = c.steps[0];
+  if (!first) return "";
+  const last = [...c.steps].reverse().find((x) => x.rule !== first.rule);
+  return last ? `${first.title} → ${last.title}` : first.title;
 }

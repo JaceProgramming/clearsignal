@@ -328,3 +328,4 @@ pre.code { margin: 0; padding: .625rem; border-radius: .25rem; background: var(-
 .btn-pivot { height: 2.5rem; width: 100%; border-radius: var(--radius-card); border: 1px dashed var(--color-breach); color: var(--color-breach); background: var(--color-breach-bg); font-weight: 700; }
 .btn-pivot:disabled { opacity: .7; }
 .pivot-banner { padding: .625rem .875rem; border-radius: var(--radius-card); border-left: 4px solid var(--color-breach); background: var(--color-breach-bg); color: var(--color-breach); font-size: 1rem; }
+.pivot-chip { margin-left: .5rem; padding: .0625rem .375rem; border-radius: .25rem; border: 1px solid var(--color-breach); color: var(--color-breach); font-size: .75rem; font-weight: 700; vertical-align: middle; }

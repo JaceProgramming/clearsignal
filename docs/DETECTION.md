@@ -72,6 +72,17 @@ Step titles (`ChainStep.title`): R1 "Credential stuffing", R2 "Login from attack
 
 - The same decoys are also mixed into the background traffic of A and B, so they test the rules there too.
 
+### Scenario M: `mixed`, the one sample log (Round 3; `tests/engine/mixed.test.ts`)
+- raw **3,500** (prefix `M-`, seed 4404). Output: hits **9**, flagged **85**, dropped **3,415**, droppedPct **97.6**, chains **3**, watch hits **1**.
+- Hits per rule: R1 1, R2 1, R3 2, R4 1, R5 1, R6 1, R7 1, R8 1.
+- chain-1 [R1, R2, R3] (12 / 1 / 3 events): `203.0.113.7`, `m.chen`. Same hits as scenario A. Cached riskScore **92**: blocked automatically.
+- chain-2 [R4, R5, R3] (6 / 2 / 6 events): `key_ci_7f3a`, `198.51.100.23`-`.25`. Same hits as scenario B. Cached riskScore **88**: needs approval.
+- chain-3 [R6, R7] (40 / 6 events): `203.0.113.66` probes 40 paths in 47 s, then sends 6 injection attempts within 2 min. Cached riskScore in the 70s (respond): needs approval.
+- Watch: R8 on `o.adeyemi`, **9** failed logins from `198.51.100.77` in 3 min, no success. No chain, never sent to the AI.
+- Stage 2 sees 16 / 14 / 46 flagged events for the three chains.
+- As an access log (`toAccessLog` -> `parseUpload` -> `detect`): chains **2** (chain-1 and the R6 -> R7 chain) plus the R8 watch. Chain-2 drops out because a key and a role cannot be carried in an access log.
+- All nine decoys are in the background and stay silent. Scenarios A, B and Normal are unchanged.
+
 ### Upload
 - Parsed by `src/data/parse.ts` (D7). With no chain, the UI shows the all-clear state. Not asserted beyond "does not crash and returns valid `Stage1Stats`".
 - A chain with no cached entry (any upload): `assess` builds the fallback from the chain itself: impact from the step summaries, the MITRE tags listed above for those rules, `riskScore = min(95, 60 + 10 * steps)`, `source: 'cache'`.

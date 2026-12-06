@@ -56,7 +56,7 @@ export function useDemo(inc: Incident) {
       if (r && chain) {
         say((s) => {
           const c = s.response?.chains[0];
-          return c ? `${fmt(s.response!.stats.chains)} attack chain: ${c.steps.map((x) => x.title).join(" → ")}. Only these ${fmt(s.response!.stats.flagged)} events go to the AI.` : "";
+          return c ? `${fmt(s.response!.stats.chains)} attack chain${s.response!.stats.chains === 1 ? "" : "s"}: ${c.steps.map((x) => x.title).join(" → ")}. Only these ${fmt(s.response!.stats.flagged)} events go to the AI.` : "";
         });
         await sleep(3500);
         incRef.current.toggleStep(`${chain.id}:1`);
@@ -99,9 +99,11 @@ export function useDemo(inc: Incident) {
       say((s) => `Stress test: ${fmt(s.events?.length ?? 0)} normal events with decoys (office NAT, forgotten password, real admin change).`);
       await until((s) => s.status === "all-clear" || s.status === "active-breach");
       say((s) => s.response
-        ? `${s.status === "all-clear" ? "All clear" : "Alert"}: ${fmt(s.response.stats.raw)} events, ${fmt(s.response.stats.chains)} chains, ${s.response.assessments.length ? "AI called" : "AI not called"}.`
+        ? `${s.status === "all-clear" ? "All clear" : "Alert"}: ${fmt(s.response.stats.raw)} events, ${fmt(s.response.stats.chains)} chain${s.response.stats.chains === 1 ? "" : "s"}${s.response.chains.length ? "" : ", AI not called"}.`
         : "");
+      await sleep(6000);
       setRunning(false);
+      setCaption(null);
     } catch (err) {
       if (!(err instanceof Stopped)) throw err;
     }

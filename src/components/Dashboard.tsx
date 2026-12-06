@@ -48,7 +48,7 @@ export function Dashboard() {
           <Drawer inc={inc} />
         </main>
       </div>
-      {demo.caption ? (
+      {demo.caption && demo.running ? (
         <div className="caption-bar" role="status" aria-live="polite">
           <span className="caption-tag">{demo.running ? "▶ Demo" : "■ Demo"}</span>
           <span className="caption-text">{demo.caption(inc.s)}</span>

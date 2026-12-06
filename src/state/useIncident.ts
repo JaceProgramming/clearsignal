@@ -2,7 +2,7 @@
 // Client state for the dashboard (D6): replay, status machine, containment, audit, 403 stream.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AnalyzeResponse, AuditEntry, IncidentStatus, LogEvent, RemediationPlan, ScenarioId } from "@/types";
-import { analyze, briefFor, detectLocal, getEvents, measureStage1, parseUpload, pivotFor, plansFor, reportFor, sampleAccessLog, streamFor } from "./source";
+import { analyze, briefFor, detectLocal, economicsFor, getEvents, measureStage1, parseUpload, pivotFor, plansFor, reportFor, sampleAccessLog, streamFor } from "./source";
 
 export type FeedMode = "raw" | "signal";
 export type Classify = "none" | "flagged" | "full";
@@ -317,7 +317,7 @@ export function useIncident() {
       const banner = `Attacker moved to ${ip}: step ${step?.index ?? target?.steps.length ?? 0} added`;
       // events grows, shown stays: the pivot rows are already in the feed via extra
       patch({
-        events: all, response: { ...resp, stats: r.stats, hits: r.hits, chains: r.chains, assessments },
+        events: all, response: { ...resp, stats: r.stats, hits: r.hits, chains: r.chains, assessments, economics: economicsFor({ events: all, stats: r.stats, hits: r.hits, chains: r.chains }) },
         plans, stage1Ms: r.stage1Ms, status: "active-breach", pivoting: false, pivotBanner: banner,
       });
       audit("system", `Attacker moved to ${ip}`, `step ${step?.index ?? "?"} added; Stage 1 re-run: ${r.stats.chains} chain${r.stats.chains === 1 ? "" : "s"}`);

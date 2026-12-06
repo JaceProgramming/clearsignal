@@ -13,7 +13,7 @@ export const WINDOWS = {
   R5: 10 * MIN, // groups repeated admin calls by one principal into one hit
   LINK: 30 * MIN,
 } as const;
-export const THRESHOLDS = { R1_FAILS: 10, R1_USERS: 5, R3_REQUESTS: 20, R3_BYTES: 50_000_000, R4_IPS: 3 } as const;
+export const THRESHOLDS = { R1_FAILS: 10, R1_USERS: 5, R3_REQUESTS: 20, R3_BYTES: 50_000_000, R4_IPS: 3, R5_CALLS: 1 } as const;
 const MAX_STEPS = 6;
 
 export const STEP_TITLES: Record<RuleId, string> = {
@@ -173,7 +173,8 @@ function ruleR4(all: Ev[]): RawHit[] {
 }
 
 function ruleR5(all: Ev[]): RawHit[] {
-  const admin = all.filter((x) => x.e.path.startsWith("/admin") && is2xx(x.e.status) && x.e.role !== "admin");
+  const admin = all.filter((x) => x.e.path.startsWith("/admin") && is2xx(x.e.status) && x.e.role !== undefined && x.e.role !== "admin");
+  // A missing role (e.g. a web-server access log) gives no evidence of escalation, so R5 stays silent.
   const hits: RawHit[] = [];
   const keyOf = (x: Ev) => {
     const p = principal(x.e, ["user", "apiKey"]) ?? { kind: "ip", value: x.e.ip };
@@ -181,7 +182,7 @@ function ruleR5(all: Ev[]): RawHit[] {
   };
   for (const [key, list] of groupBy(admin, keyOf)) {
     const [kind, value] = key.split("\u0000") as [Entity["kind"], string];
-    for (const evs of clusters(list, WINDOWS.R5, () => true)) {
+    for (const evs of clusters(list, WINDOWS.R5, (w) => w.length >= THRESHOLDS.R5_CALLS)) {
       const role = evs[0].e.role ?? "unknown";
       hits.push({
         rule: "R5_PRIVESC",

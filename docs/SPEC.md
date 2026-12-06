@@ -20,6 +20,14 @@ One checkbox per module, plus the three creativity hooks and the submission. A b
 - [ ] **H2 Zero false positives**: "Run Stress Test" on Normal Traffic ends in the all-clear state showing 0 threats and 1,050 events cleared (wording per DESIGN.md), 0 chains, AI not called, badge showing $0. Backed by the decoy tests in DETECTION §4.
 - [ ] **H3 Live containment**: after Contain, `AttackerStreamFn` emits attacker requests at 1 per 800 ms for 15 s (D10). The feed renders them as `403 BLOCKED` rows while other traffic stays `200`.
 
+## Round 2 hooks (docs/ROUND2.md)
+- [x] **H4 Why flagged**: each storyboard card shows observed vs threshold from `explainStep`.
+- [x] **H5 Play demo**: top-bar button and `/?demo=1` autoplay the demo path with computed captions.
+- [x] **H6 Access-log upload**: Nginx/Apache combined/common format, sample `access.log` download, round trip equals the JSON path.
+- [x] **H7 MITRE kill-chain strip**: 14 Enterprise tactics, hit tactics marked.
+- [x] **H8 Attacker pivot**: new IP re-detected in the browser, chain grows a step, Contain again blocks both IPs.
+- [x] **H9 Exec summary**: 5-line copyable brief; report covers pivots.
+
 ## Submission (after freeze, D13/D14)
 - [ ] All four links work from a phone in a private window by 3:45 PM:
   1. Live app on Cloudflare (a `workers.dev` URL or a custom domain). The user runs the production deploy; steps are in `docs/DEPLOY.md` (D14)

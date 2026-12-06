@@ -1,6 +1,6 @@
 # Signal in the Noise
 
-Attack-chain detection for small teams without a SOC. A rule engine drops about 99% of log noise in milliseconds, and only the correlated attack chain goes to Claude for a plain-English explanation, MITRE ATT&CK tags and a risk score. One click contains the attacker.
+Attack-chain detection for small teams without a SOC. A rule engine drops about 99% of log noise in milliseconds, and only the correlated attack chain goes to an LLM (Gemini 3.1 Flash-Lite) for a plain-English explanation, MITRE ATT&CK tags and a risk score. One click contains the attacker.
 
 | | Link |
 |---|---|
@@ -19,6 +19,12 @@ _TODO: screenshot or GIF of the dashboard in ACTIVE BREACH and CONTAINED._
 - **Noise-Shield economics**: estimated tokens, cost and time with vs. without the filter.
 - **Zero false positives**: the normal-traffic stress test raises no alerts.
 - **Live containment**: after Contain, the attacker's requests turn into `403 BLOCKED` in the live feed.
+- **Why flagged**: every attack step shows its evidence against the rule threshold (e.g. 12 failed logins vs. a threshold of 10), so the verdict is explainable without trusting the AI.
+- **MITRE ATT&CK kill chain**: the attack is mapped onto the 14 Enterprise tactics at a glance.
+- **Attacker pivot**: after containment the attacker switches IP; the engine re-detects it, the storyboard gains a step, and one more click blocks both IPs.
+- **Real web-server logs**: upload an Nginx/Apache access log (combined or common format) as well as JSON/CSV. A sample `access.log` can be downloaded from the app. Rules correlate on user or API key, so IP-only logs mostly end in all-clear.
+- **Exec summary**: one click copies a 5-line plain-text summary for Slack or a chat app.
+- **Play demo**: one button (or `/?demo=1`) plays the whole story with captions, for anyone opening the link alone.
 
 ## Quick start
 Requirements: Node.js 20+ and npm.
@@ -39,14 +45,30 @@ No API key is needed: the cached AI assessment is the default and is labelled `c
 | `npm run build` | Production build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest unit tests (engine rules, decoys, economics, remediation) |
+| `npm test` | Vitest unit tests (engine rules, decoys, evidence, log parsing, economics, remediation, pivot, summary) |
 
 ## How it works
+```mermaid
+flowchart LR
+  L[Raw logs<br/>JSON / CSV / access.log] --> S1[Stage 1: rule engine<br/>R1-R5 sliding windows<br/>pure TypeScript]
+  S1 -->|~99% dropped| N[(Noise)]
+  S1 --> C[Correlation<br/>shared IP / user / key<br/>within 30 min]
+  C -->|0 chains| OK[All clear<br/>AI not called, $0]
+  C -->|chain steps only| S2[Stage 2: Gemini 3.1 Flash-Lite<br/>4 s timeout, cached fallback]
+  S2 --> UI[Storyboard + MITRE + risk]
+  UI --> R[Contain: Nginx / WAF rule,<br/>revoke, report, audit]
+  R --> B[403 BLOCKED stream]
 ```
-logs -> Stage 1 rules (R1-R5, sliding windows) -> correlation -> attack chain -> Stage 2 Claude (or cache) -> storyboard + response
-         ~1,240 events                              16 events      1 chain of 3 steps
-```
-Rules, thresholds and expected results: [`docs/DETECTION.md`](docs/DETECTION.md). Data contract: [`docs/CONTRACT.md`](docs/CONTRACT.md).
+The LLM never sees the raw log set: only the chain steps and their flagged events. Rules, thresholds and expected results: [`docs/DETECTION.md`](docs/DETECTION.md). Data contract: [`docs/CONTRACT.md`](docs/CONTRACT.md).
+
+### Numbers the tests prove
+Every figure on screen is computed at run time; these are the values the unit tests assert (`tests/engine`, `tests/respond`).
+
+| Scenario | Raw events | Flagged | Dropped | Chains | Steps |
+|---|---|---|---|---|---|
+| Credential stuffing -> exfil | 1,240 | 16 | 98.7% | 1 | R1 -> R2 -> R3 |
+| API key abuse -> privesc | 1,180 | 14 | 98.8% | 1 | R4 -> R5 -> R3 |
+| Normal traffic (9 decoys just under each threshold) | 1,050 | 0 | 100.0% | 0 | AI not called |
 
 ## Data
 All datasets are synthetic and generated from a fixed seed. IPs use the documentation ranges (RFC 5737). No real users or systems are involved.

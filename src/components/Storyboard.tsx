@@ -40,9 +40,9 @@ export function Storyboard({ inc }: { inc: Incident }) {
           <svg width="72" height="72" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" stroke="var(--color-contained)" strokeWidth="2" /><path d="M8 12l3 3 5-6" stroke="var(--color-contained)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <h2>All clear</h2>
           <div className="big">{fmtN(st.raw)} events analysed · {fmtN(st.flagged)} flagged · {fmtN(st.chains)} chains</div>
-          <div style={{ fontSize: "1.125rem" }} className="muted"><b className="t-contained">{fmtN(st.chains)} false positives</b> on {s.scenario === "normal" ? "100% normal traffic" : "this log set"}</div>
           {s.scenario === "normal" ? (
             <>
+              <div style={{ fontSize: "1.125rem" }} className="muted"><b className="t-contained">{fmtN(st.chains)} false positives</b> on 100% normal traffic</div>
               <div className="label" style={{ marginTop: ".25rem" }}>Decoys that stayed silent</div>
               <div className="decoys">{DECOYS.map((d) => <span key={d}>{d}</span>)}</div>
             </>

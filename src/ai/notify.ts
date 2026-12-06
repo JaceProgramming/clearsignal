@@ -71,12 +71,14 @@ export async function notifyAdmin(input: {
   hits: RuleHit[];
   unlocked: boolean;
   autoProtect: boolean;
+  /** Owner pressed "Send test email": send now, even with nothing auto-blocked, and never dedupe. */
+  test?: boolean;
 }): Promise<AlertStatus> {
   try {
     if (!input.unlocked) return skipped("Email alerts need the owner password.");
-    if (!input.autoProtect) return skipped("Auto-protect is off, so no email was sent.");
+    if (!input.autoProtect && !input.test) return skipped("Auto-protect is off, so no email was sent.");
     const email = buildAlertEmail(input);
-    if (!email) return skipped("Nothing was blocked, so no email was needed.");
+    if (!email) return skipped(input.test ? "There is no incident to report." : "Nothing was blocked, so no email was needed.");
     const apiKey = secret("RESEND_API_KEY");
     const to = secret("ALERT_EMAIL_TO");
     if (!apiKey || !to || !isAddress(to)) return skipped("Email alerts are not set up on this server.");
@@ -88,7 +90,7 @@ export async function notifyAdmin(input: {
       subject: email.subject,
       html: email.html,
       text: email.text,
-      idempotencyKey: `${email.signature}-${Math.floor(Date.now() / IDEMPOTENCY_WINDOW_MS)}`,
+      idempotencyKey: input.test ? `${email.signature}-test-${Date.now()}` : `${email.signature}-${Math.floor(Date.now() / IDEMPOTENCY_WINDOW_MS)}`,
     };
     try {
       await withTimeout((sender ?? resendSender)(msg, apiKey), MAIL_TIMEOUT_MS);

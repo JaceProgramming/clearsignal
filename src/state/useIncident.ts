@@ -2,7 +2,7 @@
 // Client state (D6, Round 3): one run button, per-chain blocks with Undo, auto-protect, owner lock,
 // audit log and one 403 stream per blocked chain.
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AnalyzeResponse, AuditEntry, AutoDecision, IncidentStatus, LogEvent, RemediationPlan, ScenarioId } from "@/types";
+import type { AlertStatus, AnalyzeResponse, AuditEntry, AutoDecision, IncidentStatus, LogEvent, RemediationPlan, ScenarioId } from "@/types";
 import { analyze, briefFor, checkOwner, decide, getEvents, measureStage1, parseUpload, plansFor, QUIET, reportFor, SAMPLE, sampleAccessLog, streamFor } from "./source";
 
 export type FeedMode = "raw" | "signal";
@@ -16,6 +16,8 @@ const DRIP_MS = 2000;
 const MIN_ANALYZE_MS = 1200;
 const UPLOAD_MAX = 2 * 1024 * 1024;
 const PASS_KEY = "sitn-owner-pass";
+const ADV_KEY = "sitn-advanced";
+export type TestMail = "idle" | "sending" | AlertStatus;
 
 export const SCENARIO_LABEL: Record<ScenarioId, string> = {
   "cred-stuffing": "Sample log",
@@ -45,14 +47,16 @@ export interface IncidentState {
   autoProtect: boolean;
   owner: OwnerState;
   ownerPass: string;
+  advanced: boolean;
+  testMail: TestMail;
 }
 
 const initialRun = {
   status: "idle" as IncidentStatus, mode: "raw" as FeedMode, events: null, shown: 0, classify: "none" as Classify,
-  extra: [], blocks: {}, audit: [], expanded: [], response: null, plans: [], stage1Ms: 0, error: null,
+  extra: [], blocks: {}, audit: [], expanded: [], response: null, plans: [], stage1Ms: 0, error: null, testMail: "idle" as TestMail,
 };
 const initial: IncidentState = {
-  ...initialRun, scenario: SAMPLE, upload: null, uploadMsg: null, autoProtect: true, owner: "off", ownerPass: "",
+  ...initialRun, scenario: SAMPLE, upload: null, uploadMsg: null, autoProtect: true, owner: "off", ownerPass: "", advanced: false,
 };
 
 /** Policy tier of one chain (undefined assessment counts as watch). */
@@ -276,6 +280,35 @@ export function useIncident() {
     if (saved) void unlock(saved, true);
   }, [unlock]);
 
+  // Advanced view: remembered in this browser; ?advanced=1 turns it on.
+  const setAdvanced = useCallback((on: boolean) => {
+    patch({ advanced: on });
+    try { localStorage.setItem(ADV_KEY, on ? "1" : "0"); } catch { /* ignore */ }
+  }, [patch]);
+  useEffect(() => {
+    let on = new URLSearchParams(location.search).get("advanced") === "1";
+    try { on = on || localStorage.getItem(ADV_KEY) === "1"; } catch { /* ignore */ }
+    if (on) patch({ advanced: true });
+  }, [patch]);
+
+  /** Owner only: email the alert for the current result now (for a demo or a check of the setup). */
+  const sendTestEmail = useCallback(async () => {
+    const cur = ref.current;
+    if (cur.owner !== "on" || !cur.events || !cur.response?.chains.length || cur.testMail === "sending") return;
+    const id = runId.current;
+    patch({ testMail: "sending" });
+    let result: AlertStatus;
+    try {
+      const res = await analyze(cur.scenario, cur.events, { pass: cur.ownerPass, autoProtect: cur.autoProtect, testAlert: true });
+      result = res.alert ?? { status: "failed", reason: "The server did not answer about the email." };
+    } catch {
+      result = { status: "failed", reason: "The email request did not reach the server." };
+    }
+    if (id !== runId.current) return;
+    patch({ testMail: result });
+    audit("analyst", `Test email: ${result.status}`, result.to ?? result.reason);
+  }, [audit, patch]);
+
   // ---------- technical details actions ----------
   const copy = useCallback(async (label: string, text: string, actor: AuditEntry["actor"] = "analyst"): Promise<boolean> => {
     audit(actor, `Copied ${label}`);
@@ -338,7 +371,7 @@ export function useIncident() {
 
   return {
     s, busy, blockedCount, getState, audit, check, takeFile, reset, block, unblock,
-    setAutoProtect, unlock, lock, copy, copyBrief, downloadReport, downloadSample, setMode, toggleStep,
+    setAutoProtect, setAdvanced, sendTestEmail, unlock, lock, copy, copyBrief, downloadReport, downloadSample, setMode, toggleStep,
   };
 }
 

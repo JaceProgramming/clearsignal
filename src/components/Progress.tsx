@@ -16,7 +16,7 @@ export function Progress({ inc }: { inc: Incident }) {
   const steps: { st: St; text: string; count: string }[] = [
     { st: reading, text: "Reading your log lines", count: `${fmtN(s.shown)} of ${fmtN(total)}` },
     { st: sorting, text: "Setting aside normal traffic", count: r ? `${fmtN(r.stats.dropped)} lines are normal` : "…" },
-    { st: asking, text: "Asking the AI about what is left", count: r ? (chains ? `${fmtN(chains)} incident${chains === 1 ? "" : "s"} to check` : "nothing to ask") : "…" },
+    { st: asking, text: s.owner === "on" ? "Asking the live AI about what is left" : "Loading the saved AI answer", count: r ? (chains ? `${fmtN(chains)} incident${chains === 1 ? "" : "s"} to check` : "nothing to ask") : "…" },
   ];
   return (
     <section className="progress" aria-label="Checking your logs">

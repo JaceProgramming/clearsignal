@@ -117,3 +117,9 @@ Result (max width about 1040 px, cards in a grid, stacks on phone):
 Rules: charts are inline SVG (no new dependency), every figure is computed (D1), each chart has a text label so nothing depends on colour alone, and the overflow check (375 / 768 / 1280) still applies. Wording: short, everyday English, sentence case, no sentence over about 12 words in the main view.
 
 respond: `describeChain` also returns `title` (at most 32 characters, e.g. "Account break-in and data theft", "Leaked key misused", "Website scan and break-in attempt"); `describeWatch` also returns a `title` (e.g. "Password guessing on one account").
+
+## Round 3.2: proof of AI, test email, Advanced view (2026-12-06, main)
+- **Was it the AI?** The status chip reads `AI: live · gemini-3.1-flash-lite · 1.2 s` (blue, with a dot) or `AI: cached · saved answer` (grey). Each incident row opens to "What the AI says" with the AI's own text and the same source tag. The progress step says "Asking the live AI" only in owner mode. Live calls use temperature 0 so scores repeat.
+- **Send test email** (owner mode only, in the status card after a result): header `x-alert: test` on `/api/analyze`. The server emails the alert now about the most serious chain, even when nothing reached 90 and when Auto-protect is off. Subject starts "Test alert:". Each press is a new email (unique idempotency key). Without the owner password it is skipped like every other email.
+- **Advanced view** (Settings switch, remembered in the browser, `?advanced=1`): off by default. On: pipeline cards (rules, AI, response), the AI assessments table (rules, lines sent, risk, decision, source, MITRE ids) and the Round 2 technical panels. The simple view no longer has a "Technical details" link.
+- Demo order: Settings > sign in > Check my logs > point at the `AI: live` chip > open the first incident ("What the AI says") > Send test email > show the inbox > Settings > Advanced view.

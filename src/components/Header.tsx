@@ -46,6 +46,10 @@ export function Header({ inc, done }: { inc: Incident; done: boolean }) {
               <span className="switch-track" aria-hidden="true"><span className="switch-dot" /></span>
               <span className="switch-text"><b>Auto-protect</b> <span>{s.autoProtect ? "On. Serious attacks are blocked for you." : "Off. You approve every block."}</span></span>
             </button>
+            <button type="button" role="switch" aria-checked={s.advanced} className="switch" onClick={() => inc.setAdvanced(!s.advanced)}>
+              <span className="switch-track" aria-hidden="true"><span className="switch-dot" /></span>
+              <span className="switch-text"><b>Advanced view</b> <span>{s.advanced ? "On. Rules, AI details and raw logs." : "Off. Simple view."}</span></span>
+            </button>
             <hr />
             <div className="pop-links">
               <button type="button" className="link" disabled={inc.busy} onClick={() => { setOpen(false); fileRef.current?.click(); }}>Use my own log file</button>

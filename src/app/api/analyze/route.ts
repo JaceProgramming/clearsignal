@@ -2,6 +2,7 @@
 // then the admin alert (Round 3). Request extras travel as headers:
 //   x-owner-pass: owner password. Accepted -> live Stage 2 and email allowed; otherwise cache only, no email.
 //   x-auto-protect: off -> no auto-block alert.
+//   x-alert: test -> owner only: send the alert email now, about the most serious chain.
 // `events: []` is a valid request: it checks the password and returns no chains.
 import type { AlertStatus, AnalyzeRequest, AnalyzeResponse, LogEvent, ScenarioId } from "@/types";
 import { detect } from "@/engine/detect";
@@ -46,6 +47,7 @@ export async function POST(req: Request): Promise<Response> {
 
   const unlocked = isUnlocked(req.headers.get("x-owner-pass"));
   const autoProtect = req.headers.get("x-auto-protect") !== "off";
+  const test = req.headers.get("x-alert") === "test";
   const stage2 = unlocked ? assess : assessCached;
 
   const { stats, hits, chains } = detect(events, scenario);
@@ -62,7 +64,7 @@ export async function POST(req: Request): Promise<Response> {
 
   let alert: AlertStatus;
   try {
-    alert = await notifyAdmin({ chains, assessments, stats, hits, unlocked, autoProtect });
+    alert = await notifyAdmin({ chains, assessments, stats, hits, unlocked, autoProtect, test });
   } catch {
     alert = { status: "failed", reason: "The alert email could not be sent." }; // notifyAdmin never throws; belt and braces
   }

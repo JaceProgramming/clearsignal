@@ -42,7 +42,7 @@ export function buildRequest(chain: AttackChain, flagged: LogEvent[]) {
   return {
     systemInstruction: { parts: [{ text: SYSTEM }] },
     contents: [{ role: "user", parts: [{ text: buildPrompt(chain, flagged) }] }],
-    generationConfig: { responseMimeType: "application/json", responseJsonSchema: SCHEMA, maxOutputTokens: 1024 },
+    generationConfig: { responseMimeType: "application/json", responseJsonSchema: SCHEMA, maxOutputTokens: 1024, temperature: 0 },
   };
 }
 

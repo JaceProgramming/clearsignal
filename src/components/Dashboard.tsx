@@ -43,14 +43,14 @@ export function Dashboard() {
             {msg ? <p className="run-err" role="alert">{msg}</p> : null}
             {drag ? <p className="drop-hint">Drop the file to check it</p> : null}
             <div className="top-grid">
-              <StatusCard r={s.response} status={statusFor(cards, counts)} cards={cards} />
+              <StatusCard inc={inc} status={statusFor(cards, counts)} cards={cards} />
               <Gauge cards={cards} />
             </div>
             <Tiles inc={inc} counts={counts} total={cards.length + watch.length} />
             <IncidentTable inc={inc} cards={cards} watch={watch} />
           </>
         ) : null}
-        {done ? <Details inc={inc} /> : null}
+        {done && s.advanced ? <Details inc={inc} cards={cards} /> : null}
         <p className="foot">Demo data. Blocks are simulated.</p>
       </main>
     </div>

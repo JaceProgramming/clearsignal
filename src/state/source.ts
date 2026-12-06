@@ -49,7 +49,7 @@ export function measureStage1(events: LogEvent[], scenario: ScenarioId): number 
   return performance.now() - t;
 }
 
-export interface AnalyzeOpts { pass?: string; autoProtect?: boolean }
+export interface AnalyzeOpts { pass?: string; autoProtect?: boolean; testAlert?: boolean }
 
 export async function analyze(scenario: ScenarioId, events: LogEvent[], opts: AnalyzeOpts = {}): Promise<AnalyzeResponse> {
   if (USE_MOCKS && scenario !== "upload") return mockDataset(scenario).response;
@@ -57,6 +57,7 @@ export async function analyze(scenario: ScenarioId, events: LogEvent[], opts: An
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (opts.pass) headers["x-owner-pass"] = opts.pass;
   if (opts.autoProtect === false) headers["x-auto-protect"] = "off";
+  if (opts.testAlert) headers["x-alert"] = "test";
   const res = await fetch("/api/analyze", { method: "POST", headers, body: JSON.stringify(body) });
   if (!res.ok) throw new Error(`analyze failed: HTTP ${res.status}`);
   return (await res.json()) as AnalyzeResponse;

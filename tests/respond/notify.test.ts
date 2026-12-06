@@ -178,3 +178,26 @@ describe("maskAddress", () => {
     ["nope", "***"],
   ])("%s -> %s", (a, m) => expect(maskAddress(a)).toBe(m));
 });
+
+describe("notifyAdmin: test alert (owner button)", () => {
+  afterEach(() => { setMailSender(null); vi.unstubAllEnvs(); });
+
+  it("sends about the top chain even when nothing was auto-blocked, with a unique key each time", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("ALERT_EMAIL_TO", "admin@example.test");
+    const sent: MailMessage[] = [];
+    setMailSender(async (m) => { sent.push(m); });
+    const i = { ...input({ chains: [asMixed(chainB())], autoProtect: false }), test: true };
+    expect((await notifyAdmin(i)).status).toBe("sent");
+    await new Promise((r) => setTimeout(r, 2));
+    expect((await notifyAdmin(i)).status).toBe("sent");
+    expect(sent[0].subject).toMatch(/Test alert: Attack found/);
+    expect(sent[0].text).toMatch(/Nothing was blocked yet/);
+    expect(sent[0].idempotencyKey).not.toBe(sent[1].idempotencyKey);
+  });
+
+  it("still needs the owner password", async () => {
+    const r = await notifyAdmin({ ...input({ unlocked: false }), test: true });
+    expect(r.status).toBe("skipped");
+  });
+});

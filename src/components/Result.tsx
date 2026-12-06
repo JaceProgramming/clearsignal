@@ -1,18 +1,32 @@
 "use client";
 // Round 3.1 result: status card, risk gauge, three stat tiles with inline-SVG charts, incidents table.
 import { useState } from "react";
-import type { AnalyzeResponse } from "@/types";
 import type { Incident } from "@/state/useIncident";
 import { emailFor, riskWord, timelineFor, type CardModel, type Counts, type Status, type WatchModel } from "@/state/verdict";
-import { fmtN } from "./format";
+import { fmtN, ms } from "./format";
 
 const hhmm = (t: number) => new Date(t).toISOString().slice(11, 16);
 const pct = (a: number, b: number) => (b ? (a / b) * 100 : 0);
 
 // ---------- status ----------
-export function StatusCard({ r, status, cards }: { r: AnalyzeResponse; status: Status; cards: CardModel[] }) {
-  const live = r.assessments.some((a) => a.source === "live");
-  const email = emailFor(r, cards);
+/** "live · model · 1.2 s" or "cached · saved answer". Shared by the status chip and each incident. */
+export function aiSource(list: { source: "live" | "cache"; model?: string; stage2Ms: number }[]): { live: boolean; text: string } {
+  const liveOnes = list.filter((a) => a.source === "live");
+  if (!liveOnes.length) return { live: false, text: "cached · saved answer" };
+  const slow = Math.max(...liveOnes.map((a) => a.stage2Ms));
+  const part = liveOnes.length < list.length ? ` · ${liveOnes.length} of ${list.length}` : "";
+  return { live: true, text: `live · ${liveOnes[0].model ?? "AI model"} · ${slow >= 1000 ? (slow / 1000).toFixed(1) + " s" : ms(slow) + " ms"}${part}` };
+}
+
+export function StatusCard({ inc, status, cards }: { inc: Incident; status: Status; cards: CardModel[] }) {
+  const r = inc.s.response!;
+  const src = aiSource(r.assessments);
+  const live = src.live;
+  const tm = inc.s.testMail;
+  const email = tm === "sending" ? "Sending the email…"
+    : tm !== "idle" ? (tm.status === "sent" ? `Test email sent${tm.to ? ` to ${tm.to}` : ""}` : tm.reason ?? "The email was not sent.")
+    : emailFor(r, cards);
+  const emailBad = tm !== "idle" && tm !== "sending" && tm.status !== "sent";
   return (
     <section className={"card-x status " + status.tone} aria-live="polite">
       <div className="status-icon" aria-hidden="true">
@@ -26,8 +40,11 @@ export function StatusCard({ r, status, cards }: { r: AnalyzeResponse; status: S
         <h2>{status.title}</h2>
         <p>{status.line}</p>
         <div className="status-meta">
-          <span className={"chip-ai" + (live ? " live" : "")}>AI: {r.chains.length ? (live ? "live" : "cached") : "not needed"}</span>
-          {email ? <span className="status-email">{email}</span> : null}
+          <span className={"chip-ai" + (live ? " live" : "")}>{live ? <span className="chip-dot" aria-hidden="true" /> : null}AI: {r.chains.length ? src.text : "not needed"}</span>
+          {email ? <span className={"status-email" + (emailBad ? " err" : "")} role="status">{email}</span> : null}
+          {inc.s.owner === "on" && r.chains.length ? (
+            <button type="button" className="btn-2 small" disabled={tm === "sending"} onClick={() => void inc.sendTestEmail()}>Send test email</button>
+          ) : null}
         </div>
       </div>
     </section>
@@ -150,6 +167,12 @@ function ChainRow({ inc, card }: { inc: Incident; card: CardModel }) {
         <div id={id} className="tr-body">
           <p className="tr-headline">{text.headline}</p>
           <p className="muted">{block ? (block.by === "auto" ? "Blocked for you: " : "Blocked: ") : "Block would stop: "}{chain.entities.ips.join(", ")} (demo block)</p>
+          {assessment ? (
+            <div className={"ai-says" + (assessment.source === "live" ? " live" : "")}>
+              <p className="ai-says-head"><b>What the AI says</b><span className="src-tag">{aiSource([assessment]).text}</span></p>
+              <p>{assessment.impact}</p>
+            </div>
+          ) : null}
           <h4>What happened</h4>
           <ol className="story-list">{text.story.map((x, i) => <li key={i}>{x}</li>)}</ol>
           <h4>What to do next</h4>

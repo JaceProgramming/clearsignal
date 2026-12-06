@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { assess, flaggedEvents, setLiveCaller } from "@/ai/assess";
 import type { AttackChain } from "@/types";
 import { chainA, chainB } from "./fixtures";
 
+beforeEach(() => setLiveCaller(null));
 afterEach(() => setLiveCaller(null));
 
 describe("assess: cache path (default, D4)", () => {

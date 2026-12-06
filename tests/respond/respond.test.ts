@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { buildPlan } from "@/respond/plan";
 import { buildReport } from "@/respond/report";
 import { attackerStream } from "@/respond/attackerStream";
-import { assess } from "@/ai/assess";
+import { assess, setLiveCaller } from "@/ai/assess";
+
+setLiveCaller(null); // cache path; never call the network in tests
 import type { AuditEntry } from "@/types";
 import { chainA, chainB } from "./fixtures";
 

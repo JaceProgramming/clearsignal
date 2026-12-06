@@ -1,4 +1,4 @@
-// Seeded generator for the three bundled scenarios (docs/DETECTION.md §4).
+// Seeded generator for the four bundled scenarios (docs/DETECTION.md §4).
 // Deterministic: same seed, same events, same ids. Synthetic data only:
 // documentation IP ranges, fictional handles, no real hosts or keys.
 // Regenerate the committed JSON with: node src/data/gen-cli.ts
@@ -176,9 +176,70 @@ function attackB(): Draft[] {
   return out;
 }
 
+// Probe paths for the scanner. None contains a substring the machine guard blocks (checked in tests).
+const PROBE_PATHS = [
+  "/wp-admin/", "/wp-login.php", "/phpmyadmin/", "/pma/", "/backup.sql", "/backup.zip", "/db.sql", "/dump.sql",
+  "/config.php.bak", "/config.php~", "/wp-config.php.bak", "/server-status", "/server-info", "/admin.php",
+  "/administrator/", "/manager/html", "/cgi-bin/test.cgi", "/shell.php", "/cmd.php", "/upload.php", "/uploads/",
+  "/old/", "/test.php", "/info.php", "/phpinfo.php", "/.htaccess", "/.htpasswd", "/.svn/entries", "/.DS_Store",
+  "/web.config", "/api/v1/debug", "/actuator/health", "/console", "/solr/admin", "/jenkins/login", "/owa/",
+  "/xmlrpc.php", "/sites/default/settings.php", "/storage/logs/laravel.log", "/debug/default/view",
+];
+const INJECTIONS: { path: string; status: number }[] = [
+  { path: "/products?id=1%20UNION%20SELECT%20username,password%20FROM%20users", status: 500 },
+  { path: "/search?q=%27%20or%201%3D1--", status: 200 },
+  { path: "/item?id=1%20AND%20sleep(5)", status: 200 },
+  { path: "/download?file=../../../etc/passwd", status: 400 },
+  { path: "/download?file=..%2F..%2F..%2Fetc%2Fpasswd", status: 400 },
+  { path: "/comment?text=%3Cscript%3Ealert(1)%3C/script%3E", status: 400 },
+];
+
+/** Mixed story 3: 46 events. R6 (40 probes in 47 s) -> R7 (6 injection requests over about 2 min). */
+function attackScan(): Draft[] {
+  const ip = "203.0.113.66";
+  const ua = "Mozilla/5.0 (compatible; ScanBot/2.0)";
+  const t0 = DAY + 160 * MIN;
+  const out: Draft[] = PROBE_PATHS.map((path, k) => ({
+    ts: iso(t0 + k * 1200),
+    ip,
+    method: "GET" as const,
+    path,
+    status: /^\/\.|^\/server-/.test(path) ? 403 : 404,
+    bytes: 162,
+    ua,
+  }));
+  const t1 = t0 + (PROBE_PATHS.length - 1) * 1200 + 90 * SEC;
+  INJECTIONS.forEach(({ path, status }, k) => {
+    out.push({ ts: iso(t1 + k * 25 * SEC), ip, method: "GET", path, status, bytes: status === 200 ? 1_400 : 380, ua });
+  });
+  return out;
+}
+
+/** Mixed story 4: 9 failed logins on one account from one IP, no success. A lone R8 hit, no chain. */
+function bruteLone(): Draft[] {
+  const t0 = DAY + 45 * MIN;
+  return Array.from({ length: 9 }, (_, k) => ({
+    ts: iso(t0 + k * 25 * SEC),
+    ip: "198.51.100.77",
+    user: "o.adeyemi",
+    method: "POST" as const,
+    path: "/login",
+    status: 401,
+    bytes: 310,
+    ua: "python-requests/2.31.0",
+  }));
+}
+
+function attacks(id: BundledScenario): Draft[] {
+  if (id === "cred-stuffing") return attackA();
+  if (id === "api-key-abuse") return attackB();
+  if (id === "mixed") return [...attackA(), ...attackB(), ...attackScan(), ...bruteLone()];
+  return [];
+}
+
 export function generateScenario(id: BundledScenario): LogEvent[] {
   const r = mulberry32(SEED[id]);
-  const fixed = [...decoys(), ...(id === "cred-stuffing" ? attackA() : id === "api-key-abuse" ? attackB() : [])];
+  const fixed = [...decoys(), ...attacks(id)];
   const drafts = [...fixed, ...browsing(TARGET_RAW[id] - fixed.length, r)];
   const ordered = drafts
     .map((d, i) => ({ d, i, t: Date.parse(d.ts) }))

@@ -1,4 +1,4 @@
-// Stage 1: rules R1-R8 + correlation into chains (docs/DETECTION.md §2-§3).
+// Stage 1: rules R1-R8 + correlation into chains (docs/DETECTION.md §2-§3; R6-R8 from docs/ROUND3.md).
 // Pure and deterministic: no I/O, no wall clock, no randomness. Time comes from LogEvent.ts only.
 // performance.now() is used solely to report stage1Ms (D17).
 import type { AttackChain, ChainStep, DetectFn, Entity, LogEvent, RuleHit, RuleId, ScenarioId } from "@/types";
@@ -240,6 +240,58 @@ function ruleR5(all: Ev[]): RawHit[] {
   return hits;
 }
 
+function ruleR6(all: Ev[]): RawHit[] {
+  const misses = all.filter((x) => isProbeMiss(x.e));
+  const hits: RawHit[] = [];
+  for (const [ip, list] of groupBy(misses, (x) => x.e.ip)) {
+    const fires = (w: Ev[]) => w.length >= THRESHOLDS.R6_RESPONSES && distinct(w, (e) => e.path) >= THRESHOLDS.R6_PATHS;
+    for (const evs of clusters(list, WINDOWS.R6, fires)) {
+      hits.push({
+        rule: "R6_PATH_SCAN",
+        entity: { kind: "ip", value: ip },
+        events: evs,
+        summary: `${ip} probed ${distinct(evs, (e) => e.path)} paths and got ${evs.length} not-found or forbidden answers in ${fmtDuration(span(evs))}`,
+      });
+    }
+  }
+  return hits;
+}
+
+function ruleR7(all: Ev[]): RawHit[] {
+  const bad = all.filter((x) => injectionKind(x.e.path) !== undefined);
+  const hits: RawHit[] = [];
+  for (const [ip, list] of groupBy(bad, (x) => x.e.ip)) {
+    for (const evs of clusters(list, WINDOWS.R7, (w) => w.length >= THRESHOLDS.R7_REQUESTS)) {
+      const kinds = new Set(evs.map((x) => injectionKind(x.e.path)));
+      const named = INJECTION.map((x) => x.kind).filter((k) => kinds.has(k));
+      hits.push({
+        rule: "R7_INJECTION",
+        entity: { kind: "ip", value: ip },
+        events: evs,
+        summary: `${evs.length} injection attempts (${named.join(", ")}) from ${ip} in ${fmtDuration(span(evs))}`,
+      });
+    }
+  }
+  return hits;
+}
+
+function ruleR8(all: Ev[]): RawHit[] {
+  const failed = all.filter((x) => isFailedLogin(x.e) && x.e.user !== undefined);
+  const hits: RawHit[] = [];
+  for (const [key, list] of groupBy(failed, (x) => `${x.e.user}\u0000${x.e.ip}`)) {
+    const [user, ip] = key.split("\u0000");
+    for (const evs of clusters(list, WINDOWS.R8, (w) => w.length >= THRESHOLDS.R8_FAILS)) {
+      hits.push({
+        rule: "R8_BRUTE_FORCE",
+        entity: { kind: "user", value: user },
+        events: evs,
+        summary: `${evs.length} failed logins on ${user} from ${ip} in ${fmtDuration(span(evs))}`,
+      });
+    }
+  }
+  return hits;
+}
+
 function entityValues(h: RawHit): Set<string> {
   const s = new Set<string>();
   for (const { e } of h.events) {
@@ -316,7 +368,16 @@ function run(events: LogEvent[], scenario: ScenarioId) {
     .sort((a, b) => a.t - b.t || (a.e.id < b.e.id ? -1 : a.e.id > b.e.id ? 1 : 0));
 
   const r1 = ruleR1(all);
-  const raw = [...r1, ...ruleR2(all, r1), ...ruleR3(all), ...ruleR4(all), ...ruleR5(all)];
+  const raw = [
+    ...r1,
+    ...ruleR2(all, r1),
+    ...ruleR3(all),
+    ...ruleR4(all),
+    ...ruleR5(all),
+    ...ruleR6(all),
+    ...ruleR7(all),
+    ...ruleR8(all),
+  ];
   raw.sort(
     (a, b) =>
       a.events[0].t - b.events[0].t ||

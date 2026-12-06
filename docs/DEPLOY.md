@@ -12,6 +12,17 @@ Owner: harness. Hosting is Cloudflare (D14). The app is Next.js App Router runni
 | Production deploy | user | `npx vinext-cloudflare deploy` |
 Hooks block Claude from login, secrets and production deploys (`.claude/hooks/bash-guard.sh`).
 
+## Round 3: owner mode (user decision 2026-12-06, replaces the "no AI secret on Cloudflare" notes below)
+Live AI and the admin alert email run on the deployed Worker only for requests that carry the owner password (`docs/ROUND3.md`). Every other visitor gets the cached answer and no email.
+- The user sets five values, by hand, in two places: the Cloudflare dashboard (the Worker `signal-in-the-noise` > Settings > Variables and Secrets > Add, type Secret) and the local secrets file for `npm run dev`.
+  - `OWNER_PASSWORD`: long, 16 characters or more (the Worker cannot count wrong guesses).
+  - `GEMINI_API_KEY`: from Google AI Studio; set a spend cap on the key.
+  - `RESEND_API_KEY`: from the Resend dashboard.
+  - `ALERT_EMAIL_TO`: the admin inbox.
+  - `ALERT_EMAIL_FROM` (optional): only with a domain verified in Resend. Without it the test sender `onboarding@resend.dev` is used, which delivers only to the address the Resend account was registered with.
+- `cloudflare.config.ts` declares the first four for production while `LIVE_ON_CLOUDFLARE` is true. If they are not set on the Worker and the deploy is rejected, set the constant to false and deploy the public demo.
+- Smoke test additions: without the password the label says `cached` and the email status says it was skipped; with the password the label says `live` and one email arrives.
+
 ## Before the event (once, about 5 min)
 1. Cloudflare account (free plan is enough). Run `npx cf auth login` and check with `npx cf auth whoami`.
 2. Optional, for live AI in local dev only: a Gemini API key from Google AI Studio. It goes only in the gitignored local env file, never in the repo and never on Cloudflare.

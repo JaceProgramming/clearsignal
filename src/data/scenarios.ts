@@ -3,12 +3,13 @@ import type { LoadScenarioFn, LogEvent } from "@/types";
 import credStuffing from "./scenarios/cred-stuffing.json";
 import apiKeyAbuse from "./scenarios/api-key-abuse.json";
 import normal from "./scenarios/normal.json";
+import mixed from "./scenarios/mixed.json";
 
 const DATA = {
   "cred-stuffing": credStuffing as LogEvent[],
   "api-key-abuse": apiKeyAbuse as LogEvent[],
   normal: normal as LogEvent[],
-  mixed: credStuffing as LogEvent[], // Sync A stub: scenario A until the mixed dataset lands
+  mixed: mixed as LogEvent[],
 };
 
 /** Returns a fresh copy so callers can't mutate the shared dataset. */

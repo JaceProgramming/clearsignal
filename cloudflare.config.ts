@@ -14,7 +14,6 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       IMAGES: bindings.images(),
-      ANTHROPIC_API_KEY: bindings.secret(),
     },
   }),
 });

@@ -22,10 +22,10 @@ Source of truth for every session. If another doc disagrees with this file, this
 | D9 | Chains | Storyboard renders N steps (1..6), not a fixed 3. Multiple chains: list them; funnel shows "N chains". No chain: all-clear state. |
 | D10 | 403 stream | After Contain, `respond` generates attacker requests at 1 per 800 ms for 15 s; the UI renders them as `403 BLOCKED` while other traffic stays `200`. |
 | D11 | Tailwind | Tailwind v4 (`@theme` tokens in `src/app/globals.css`). Design defines tokens in `docs/DESIGN.md`; `ui` copies them into `globals.css` at T+0. |
-| D12 | Kiro | Not required. Credited in the README only if used. Claude Code, create-next-app and all libraries are always credited. |
+| D12 | Kiro | Not required. Credited in the README only if used. Claude Code, the vinext starter template and all libraries are always credited. |
 | D13 | Deck and video | Not part of the 120-min coding window. Done after feature freeze: one YouTube recording (also the backup video), 6-slide deck. |
-| D14 | Hosting | Cloudflare, not Vercel (user decision 2026-12-06). The event app is Next.js App Router run on Cloudflare Workers via **vinext** (Cloudflare's default for new Next.js projects). Fallback: OpenNext for Cloudflare, only if the Step 2 dry-run shows vinext cannot run the app. The live API key is set as a Workers secret by the user (Cloudflare dashboard, or `wrangler secret put ANTHROPIC_API_KEY` typed by the user). `wrangler login` and production deploys are user actions; Claude may run preview deploys only when asked. First deploy at the T+60 sync, not at the end. |
-| D15 | API key locally | Not needed: the cached fallback is the default (D4). If a live local test is wanted, `docs/DEPLOY.md` documents the one supported way (Workers local dev reads a local secrets file that the machine guard blocks Claude from reading; the user creates it by hand). |
+| D14 | Hosting | Cloudflare, not Vercel (user decision 2026-12-06). The event app is Next.js App Router run on Cloudflare Workers via **vinext** (Cloudflare's default for new Next.js projects). Fallback: OpenNext for Cloudflare, only if the Step 2 dry-run shows vinext cannot run the app. vinext deploys with `vinext-cloudflare` and `cloudflare.config.ts`, not wrangler. The live API key is set as a Workers secret by the user (Cloudflare dashboard). Login (`npx cf auth login`) and production deploys are user actions; Claude may run preview deploys only when asked. First deploy at the T+60 sync, not at the end. |
+| D15 | API key locally | Not needed: the cached fallback is the default (D4). For a live local test, `export ANTHROPIC_API_KEY=...` in the shell before `npm run dev` (verified in the dry-run). A local secrets file is a user-only alternative (`docs/DEPLOY.md`). |
 | D17 | Stage 1 timing | On Workers the clock does not advance during pure CPU work, so a server-side `performance.now()` around detect reads ~0 ms. The displayed `stage1Ms` is measured in the browser: the UI re-runs the pure `detect` (same events, same result) and times it. The server still returns `stage1Ms` but the UI does not display it. `stage2Ms` is measured on the server around the AI call (I/O advances the clock). |
 | D16 | Pre-event UI/UX demo | A standalone clickable prototype in `docs/design/prototype/` (plain HTML/CSS/JS, fake data, no build step, not imported by the app). It shows the full demo path: Simulate -> funnel collapse -> storyboard -> Contain -> 403 stream -> Run Stress Test all-clear. Owned by `design`. Published to Cloudflare (Workers static assets) as a preview for rehearsal and pitch practice. It is a guide; the event app is still built from scratch. |
 
@@ -60,7 +60,7 @@ Enforced by `.claude/ownership.json` (written by the harness session; it must ma
 
 | Owner branch | Files |
 |---|---|
-| main | `docs/DECISIONS.md`, `docs/CONTRACT.md`, `src/types.ts`, `package.json`, the lockfile, `tsconfig.json`, `next.config.*`, `eslint.config.*`, `vitest.config.*`, `postcss.config.*` |
+| main | `docs/DECISIONS.md`, `docs/CONTRACT.md`, `src/types.ts`, `package.json`, the lockfile, `tsconfig.json`, `next.config.*`, `vite.config.*`, `cloudflare.config.*`, `next-env.d.ts`, `eslint.config.*`, `vitest.config.*`, `postcss.config.*` |
 | claude-md | `CLAUDE.md`, `README.md`, `docs/SPEC.md`, `docs/DETECTION.md`, `docs/PLAN.md`, `docs/DEMO.md` |
 | design | `docs/DESIGN.md`, `docs/design/**` |
 | harness | `.claude/**`, `scripts/**`, `.gitignore`, the env example file, `docs/DEPLOY.md` |
@@ -77,20 +77,51 @@ Rules:
 ## 7. Commands (npm scripts, fixed names)
 | Script | Command |
 |---|---|
-| dev | vinext dev server on `${PORT:-3000}` (exact form set by the harness dry-run) |
-| build | vinext build |
-| deploy:preview | Cloudflare preview deploy (run only when the user asks) |
+| dev | `vite dev --port ${PORT:-3000} --strictPort` |
+| build | `vite build` |
+| start | `vite preview` (optional) |
+| deploy:preview | `vinext-cloudflare deploy --preview` (run only when the user asks) |
 | typecheck | `tsc --noEmit` |
 | lint | `eslint .` |
 | test | `vitest run` |
 
+Production deploy is the user typing `npx vinext-cloudflare deploy`. There is no npm script for it, on purpose.
+
 ## 8. T+0 runbook (owner: main, about 10 min)
-1. Scaffold into a scratch directory, not the repo, with vinext's new-project setup (`create-vinext-app`, Cloudflare target, TypeScript, Tailwind, App Router, `src/` dir). The harness session fills in the exact command from the current vinext docs and proves it in the Step 2 dry-run.
-2. Copy it into the repo without overwriting harness files: `rsync -a --ignore-existing --exclude .git <scratch>/sitn/ ./`.
-3. `npm i -D vitest` and `npm i @anthropic-ai/sdk`; set the npm scripts from section 7.
+Proven in the harness dry-run on 2026-12-06 (vinext 1.4.7).
+
+1. Scaffold into a scratch directory, not the repo: `npx -y create-vinext-app@latest <scratch>/sitn --platform=cloudflare --use-npm --disable-git --yes`.
+2. Copy it into the repo without overwriting harness files: `rsync -a --ignore-existing --exclude .git <scratch>/sitn/ ./`. (Our `.gitignore` is kept and already covers the build folders.)
+3. On `main`:
+   - `mv app src/app` (vinext always writes a top-level `app/`), then delete `src/app/api/hello`.
+   - In `tsconfig.json` set the path alias `"@/*": ["./src/*"]`.
+   - `npm i -D vitest eslint typescript-eslint` and `npm i @anthropic-ai/sdk`.
+   - In `cloudflare.config.ts`, add `ANTHROPIC_API_KEY: bindings.secret(),` inside the worker's bindings block, next to `ASSETS`.
+   - Set the npm scripts from section 7 and remove the template's `deploy` script.
+   - Create the two config files below.
 4. Paste `docs/CONTRACT.md`'s code block into `src/types.ts`.
-5. `/verify` passes, commit, push, then create `engine`, `ui`, `respond` worktrees with `scripts/setup-worktree.sh`.
-The harness session dry-runs this exact runbook in a scratch directory during Step 2.
+5. `/verify` passes, commit, push, then create the `engine`, `ui` and `respond` worktrees with `scripts/setup-worktree.sh`.
+
+`vitest.config.ts`:
+```ts
+import { defineConfig } from "vitest/config";
+import { fileURLToPath } from "node:url";
+export default defineConfig({
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  test: { include: ["tests/**/*.test.ts"], environment: "node" },
+});
+```
+
+`eslint.config.mjs`:
+```js
+import tseslint from "typescript-eslint";
+export default tseslint.config(
+  { ignores: ["node_modules/**", "dist/**", ".vinext/**", ".cloudflare/**", ".next/**", "docs/**"] },
+  ...tseslint.configs.recommended,
+);
+```
+
+If `dev` ever fails to start the Workers runtime (npm 11 skips its postinstall): `npm install-scripts approve workerd` on `main`.
 
 ## 9. Machine guards (user-level, do not change)
 - A PreToolUse guard blocks Read/Grep/Glob paths and Bash command strings that name env/secret files, `.git/` paths, or the bare word `env`. Write and Edit are not matched. Never name the local env file in a command; refer to it generically in docs.

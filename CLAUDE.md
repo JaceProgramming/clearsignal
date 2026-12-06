@@ -5,7 +5,7 @@ Hackathon project (2026-12-08). A dashboard that turns a flood of logs into one 
 ## Read first
 | Doc | What it holds |
 |---|---|
-| `docs/DECISIONS.md` | Locked decisions D1-D15, folder layout, file ownership (§6), npm scripts, T+0 runbook (§8). Wins over every other doc. |
+| `docs/DECISIONS.md` | Locked decisions D1-D17, folder layout, file ownership (§6), npm scripts, T+0 runbook (§8). Wins over every other doc. |
 | `docs/CONTRACT.md` | The data contract that becomes `src/types.ts` |
 | `docs/SPEC.md` | Acceptance criteria per module, H1-H3, submission |
 | `docs/DETECTION.md` | Rules R1-R5, thresholds, exact expected counts, economics method |
@@ -38,7 +38,7 @@ Until the event starts, the repo holds only instructions and guides: no `package
 7. Synthetic data only, with documentation IP ranges (DETECTION §1). No real names, keys or hosts.
 8. Out of scope: auth, a database, extra pages or routes beyond `/` and `/api/analyze`.
 9. Refer to secret and env files only generically ("the local env file"). Never name them in commands; a machine guard blocks it. The API key is the `ANTHROPIC_API_KEY` Workers secret, set by the user; the cached fallback is the default (D15).
-10. `wrangler login`, secrets and production deploys are user actions (`docs/DEPLOY.md`). Claude runs `deploy:preview` only when asked (D14).
+10. Cloudflare login (`npx cf auth login`), secrets and production deploys are user actions (`docs/DEPLOY.md`). Claude runs `deploy:preview` only when asked (D14).
 
 ## Machine guards (do not change)
 - A guard blocks commands and reads that mention env or secret files, `.git/` paths, or the bare word `env`. Rephrase; don't try to bypass it.

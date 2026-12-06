@@ -10,6 +10,9 @@
       "package-lock.json",
       "tsconfig.json",
       "next.config.*",
+      "vite.config.*",
+      "cloudflare.config.*",
+      "next-env.d.ts",
       "eslint.config.*",
       "vitest.config.*",
       "postcss.config.*"

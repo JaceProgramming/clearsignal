@@ -8,7 +8,7 @@ Owner: `engine` implements the rules; `respond` implements the economics. Types 
 - Windows are sliding and inclusive: an event at exactly `start + window` is inside.
 - Synthetic IPs only: documentation ranges `192.0.2.0/24` (normal users), `198.51.100.0/24` (scenario B attacker), `203.0.113.0/24` (scenario A attacker), plus `10.0.0.0/8` for internal services.
 - Perf budget: `detect` on 5,000 events in under 50 ms (test). `stage1Ms` is measured with `performance.now()` around `detect` and is shown as-is.
-- Cloudflare Workers caveat (D14): inside a Worker the clock does not advance during pure CPU work, only across I/O. So `performance.now()` around `detect` on the server can read 0 ms. Proposed fix, raised with the coordinating session: because `detect` is pure, the browser also runs it on the same events and shows that measured `stage1Ms`. Never substitute a constant.
+- Cloudflare Workers caveat (D14): inside a Worker the clock does not advance during pure CPU work, only across I/O. So `performance.now()` around `detect` on the server can read 0 ms. Fix (D17): because `detect` is pure, the browser also runs it on the same events and shows that measured `stage1Ms`. Never substitute a constant.
 
 ## 2. Rules
 | RuleId | Entity | Fires when | `eventIds` of the hit |

@@ -1,13 +1,8 @@
-// Local fallbacks for respond's Round 3 exports (policy.ts, plain.ts) and engine's watchHits.
-// source.ts uses these only while the real export is missing or returns an empty result.
-import type { AiAssessment, AttackChain, AutoDecision, RuleHit, RuleId } from "@/types";
+// Local fallbacks for respond's plain.ts: source.ts uses them only when the real export returns empty text.
+import type { AiAssessment, AttackChain, RuleHit, RuleId } from "@/types";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const plural = (x: number, one: string, many = one + "s") => `${n(x)} ${x === 1 ? one : many}`;
-
-export function localDecide(a: Pick<AiAssessment, "riskScore">): AutoDecision {
-  return a.riskScore >= 90 ? "auto-block" : a.riskScore >= 70 ? "needs-approval" : "watch";
-}
 
 export const LOCAL_RULE_PLAIN: Record<RuleId, string> = {
   R1_CRED_STUFFING: "Password guessing on many accounts",
@@ -36,7 +31,8 @@ function storyLine(rule: RuleId, count: number, c: AttackChain): string {
   }
 }
 
-export function localDescribeChain(c: AttackChain, _a?: AiAssessment): { headline: string; story: string[]; nextSteps: string[] } {
+export function localDescribeChain(c: AttackChain, a?: AiAssessment): { headline: string; story: string[]; nextSteps: string[] } {
+  void a;
   const rules = new Set(c.steps.map((s) => s.rule));
   let headline = "Suspicious activity on your site";
   if (rules.has("R3_BULK_EXPORT") && (rules.has("R1_CRED_STUFFING") || rules.has("R2_SUSPICIOUS_LOGIN"))) headline = "Someone broke into an account and downloaded customer data";
@@ -61,9 +57,4 @@ export function localDescribeWatch(h: RuleHit): { headline: string; detail: stri
     ? `${plural(count, "wrong password")} for ${who}, no way in so far. Nothing else happened, so we are only watching.`
     : `${plural(count, "request")} linked to ${who}. Nothing else happened, so we are only watching.`;
   return { headline, detail };
-}
-
-export function localWatchHits(hits: RuleHit[], chains: AttackChain[]): RuleHit[] {
-  const inChain = new Set(chains.flatMap((c) => c.steps.flatMap((s) => s.eventIds)));
-  return hits.filter((h) => !h.eventIds.some((id) => inChain.has(id)));
 }

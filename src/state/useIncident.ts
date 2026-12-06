@@ -208,7 +208,6 @@ export function useIncident() {
     };
     frames.current.push(requestAnimationFrame(tick));
     // finish is recreated per render but only reads refs and stable callbacks
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audit, patch]);
 
   const check = useCallback((kind: "sample" | "quiet" = "sample") => {

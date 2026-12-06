@@ -14,7 +14,10 @@ import { buildReport } from "@/respond/report";
 import { attackerStream } from "@/respond/attackerStream";
 import { mockAttackerStream, mockDataset } from "@/mocks/data";
 import { fallbackReport } from "./report";
-import { localDecide, localDescribeChain, localDescribeWatch, localWatchHits } from "./plain";
+import { localDescribeChain, localDescribeWatch } from "./plain";
+import { decide as policyDecide } from "@/respond/policy";
+import { describeChain as plainChain, describeWatch as plainWatch } from "@/respond/plain";
+import { watchHits as engineWatchHits } from "@/engine/explain";
 import type { AutoDecision, RuleHit } from "@/types";
 
 export const USE_MOCKS = false;
@@ -22,7 +25,7 @@ export const USE_MOCKS = false;
 type Bundled = Exclude<ScenarioId, "upload">;
 
 /** Round 3: the one bundled sample behind "Check my logs". Flips to 'mixed' once the dataset lands. */
-export const SAMPLE: Bundled = "cred-stuffing";
+export const SAMPLE: Bundled = "mixed";
 /** "Try a quiet day". */
 export const QUIET: Bundled = "normal";
 
@@ -108,20 +111,23 @@ export async function checkOwner(pass: string): Promise<boolean> {
   return res.unlocked === true;
 }
 
+/** No assessment counts as watch (risk 0). */
 export function decide(a: Pick<AiAssessment, "riskScore"> | undefined): AutoDecision {
-  return localDecide(a ?? { riskScore: 0 });
+  return policyDecide(a ?? { riskScore: 0 });
 }
 
 export function describeChain(chain: AttackChain, assessment?: AiAssessment) {
-  return localDescribeChain(chain, assessment);
+  const d = plainChain(chain, assessment);
+  return d.headline ? d : localDescribeChain(chain, assessment);
 }
 
 export function describeWatch(hit: RuleHit) {
-  return localDescribeWatch(hit);
+  const d = plainWatch(hit);
+  return d.headline ? d : localDescribeWatch(hit);
 }
 
 export function watchHits(hits: RuleHit[], chains: AttackChain[]): RuleHit[] {
-  return localWatchHits(hits, chains);
+  return engineWatchHits(hits, chains);
 }
 
 /** H9: plain-text exec summary. */

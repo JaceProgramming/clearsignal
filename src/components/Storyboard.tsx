@@ -56,9 +56,6 @@ export function Storyboard({ inc }: { inc: Incident }) {
   } else {
     body = (
       <div className="story">
-        {s.pivotBanner && s.status === "active-breach" ? (
-          <div className="pivot-banner" role="alert"><span aria-hidden="true">⚠</span> <b>{s.pivotBanner}</b></div>
-        ) : null}
         {resp.chains.map((c, ci) => (
           <ChainView key={c.id} chain={c} n={ci + 1} assessment={resp.assessments.find((a) => a.chainId === c.id)} inc={inc} />
         ))}
@@ -84,7 +81,8 @@ export function Storyboard({ inc }: { inc: Incident }) {
 
 function ChainView({ chain: c, n, assessment: a, inc }: { chain: AttackChain; n: number; assessment?: AiAssessment; inc: Incident }) {
   const { s } = inc;
-  const contained = s.status === "contained";
+  const blockedAt = s.blocks[c.id]?.at;
+  const contained = blockedAt !== undefined;
   const risk = a?.riskScore ?? 0;
   const deg = risk >= 70 ? "var(--color-breach)" : risk >= 40 ? "var(--color-signal)" : "var(--color-ink-muted)";
   const ents = [
@@ -96,7 +94,7 @@ function ChainView({ chain: c, n, assessment: a, inc }: { chain: AttackChain; n:
   return (
     <div className={"chain" + (contained ? " contained" : "")}>
       <div className="card chain-head animate-card-in">
-        {contained && s.containedAt ? <div className="stamp">Contained {wallClock(s.containedAt)}</div> : null}
+        {blockedAt !== undefined ? <div className="stamp">Blocked {wallClock(blockedAt)}</div> : null}
         <div className="chain-top">
           {a ? (
             <div className="dial" style={{ background: `conic-gradient(${deg} ${risk}%, var(--color-line) 0)` }}>
@@ -105,7 +103,7 @@ function ChainView({ chain: c, n, assessment: a, inc }: { chain: AttackChain; n:
           ) : null}
           <div style={{ minWidth: 0 }}>
             <div className="label">Chain {n} · {c.steps.length} step{c.steps.length === 1 ? "" : "s"} · {ents.join(" · ")}</div>
-            <div className="chain-title">{chainTitle(c)}{s.pivotBanner || c.steps.slice(1).some((x) => x.rule === c.steps[0]?.rule) ? <span className="pivot-chip">+ pivot</span> : null}</div>
+            <div className="chain-title">{chainTitle(c)}</div>
             {a ? <div className="chips">{a.mitre.map((m) => <span key={m.id} className="mitre" title={m.tactic}>{m.id} {m.name}</span>)}</div> : null}
           </div>
         </div>

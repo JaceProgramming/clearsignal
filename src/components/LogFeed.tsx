@@ -16,19 +16,18 @@ export function LogFeed({ inc }: { inc: Incident }) {
 
   const variant = (e: FeedEvent): Variant => {
     if (e.blocked) return "blocked";
-    if (e.pivot) return "attacker";
     if (s.classify === "full" && attackerIps.has(e.ip)) return "attacker";
     if (s.classify !== "none" && flagged.has(e.id)) return "signal";
     return "noise";
   };
 
   const total = (s.events ? s.shown : 0) + s.extra.length;
-  const chainIps = resp?.chains.flatMap((c) => c.entities.ips) ?? [];
+  const chainIps = resp?.chains.filter((c) => s.blocks[c.id]).flatMap((c) => c.entities.ips) ?? [];
+  const anyBlocked = chainIps.length > 0;
 
   let body: React.ReactNode;
   if (!s.events) {
-    const verb = s.scenario === "normal" ? "Run Stress Test" : "Simulate Attack";
-    body = <div className="empty"><div className="glyph">≋</div><div>Press <b>{verb}</b> to replay the selected logs</div></div>;
+    body = <div className="empty"><div className="glyph">≋</div><div>Press <b>Check my logs</b> to replay the log</div></div>;
   } else {
     const all: FeedEvent[] = (s.events.slice(0, s.shown) as FeedEvent[]).concat(s.extra);
     let rows: FeedEvent[];
@@ -37,7 +36,7 @@ export function LogFeed({ inc }: { inc: Incident }) {
     if (!rows.length && s.mode === "signal") {
       body = <div className="empty"><div className="glyph">✓</div><div>{s.classify === "none" ? "Signal view fills in after Stage 1 runs" : "No suspicious events"}</div></div>;
     } else {
-      const slow = s.status === "contained";
+      const slow = anyBlocked;
       body = rows.map((e) => <Row key={e.id} e={e} v={variant(e)} hl={highlighted.has(e.id)} anim={slow} />);
     }
   }
@@ -48,7 +47,7 @@ export function LogFeed({ inc }: { inc: Incident }) {
         <div style={{ display: "flex", alignItems: "center", gap: ".5rem", minWidth: 0 }}>
           <span className="label" style={{ whiteSpace: "nowrap" }}>Log stream</span>
           <span className="mono faint" style={{ fontSize: ".75rem" }}>{fmtN(total)}</span>
-          {s.status === "contained" && chainIps.length ? (
+          {anyBlocked ? (
             <span className="follow">{chainIps.length > 1 ? `Following ${chainIps.length} attacker IPs` : `Following ${chainIps[0]}`}</span>
           ) : null}
         </div>

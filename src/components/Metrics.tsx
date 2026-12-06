@@ -1,65 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import type { ScenarioId } from "@/types";
+// Technical details: Stage 1 funnel + timings and the economics badge (reused from the Round 2 top bar).
+import { useEffect, useState } from "react";
 import type { Incident } from "@/state/useIncident";
-import type { Demo } from "@/state/useDemo";
 import { fmtN, ktok, ms, usd } from "./format";
 
-const SCENARIOS: { id: Exclude<ScenarioId, "upload">; label: string }[] = [
-  { id: "cred-stuffing", label: "Cred Stuffing → Exfil" },
-  { id: "api-key-abuse", label: "API Key → PrivEsc" },
-  { id: "normal", label: "Normal Traffic" },
-];
 const DONE = ["active-breach", "contained", "all-clear"];
-
-export function TopBar({ inc, demo }: { inc: Incident; demo: Demo }) {
-  const { s, busy } = inc;
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [drag, setDrag] = useState(false);
-  const ran = s.shown > 0 && !busy;
-  const simLabel = s.status === "streaming" ? "Replaying…" : s.status === "analyzing" ? "Analyzing…"
-    : ran ? "↻ Replay" : s.scenario === "normal" ? "▶ Run Stress Test" : "▶ Simulate Attack";
-  const up = s.upload;
-  return (
-    <header className="topbar">
-      <div className="brand-col">
-        <div className="brand">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4l2-6 3 12 3-9 2 3h6" stroke="var(--color-signal)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <b>Signal in the Noise</b><span>· SOC-in-a-box for lean teams</span>
-          <button className="reset play" title="Autoplay the demo path; any click stops it" onClick={() => (demo.running ? demo.dismiss() : void demo.play())}>{demo.running ? "■ Stop demo" : "▶ Play demo"}</button>
-          <button className="reset" style={{ marginLeft: 0 }} title="Reset to idle" onClick={() => { demo.dismiss(); inc.reset(); }}>↺ Reset</button>
-        </div>
-        <div className="seg" role="radiogroup" aria-label="Scenario">
-          {SCENARIOS.map((sc) => (
-            <button key={sc.id} role="radio" aria-checked={s.scenario === sc.id} disabled={busy} onClick={() => inc.selectScenario(sc.id)}>{sc.label}</button>
-          ))}
-          <button
-            className={"upload" + (drag ? " drag" : "")} role="radio" aria-checked={s.scenario === "upload"} disabled={busy}
-            title={s.uploadMsg?.text ?? "Nginx/Apache access log (.log/.txt), JSON array of LogEvent or CSV, max 2 MB"}
-            style={s.uploadMsg?.err ? { color: "var(--color-breach)" } : undefined}
-            onClick={() => (up && s.scenario !== "upload" ? inc.selectScenario("upload") : fileRef.current?.click())}
-            onDragEnter={(e) => { e.preventDefault(); setDrag(true); }}
-            onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
-            onDragLeave={(e) => { e.preventDefault(); setDrag(false); }}
-            onDrop={(e) => { e.preventDefault(); setDrag(false); void inc.takeFile(e.dataTransfer.files[0]); }}
-          >
-            {up ? `⇪ ${up.name.length > 14 ? up.name.slice(0, 13) + "…" : up.name}` : "⇪ Upload…"}
-          </button>
-          <button className="sample" disabled={busy} onClick={inc.downloadSample}
-            title="Download scenario A as an Nginx combined access.log, then upload it. Rules correlate on user or API key, so plain IP-only logs mostly end all-clear.">⇩ Sample access.log</button>
-        </div>
-        <input ref={fileRef} type="file" accept=".json,.csv,.log,.txt,application/json,text/csv,text/plain" hidden
-          onChange={(e) => { void inc.takeFile(e.target.files?.[0]); e.target.value = ""; }} />
-        {s.uploadMsg?.err || s.error ? <div className="upload-msg err">{s.uploadMsg?.err ? s.uploadMsg.text : s.error}</div> : null}
-      </div>
-      <div className="sim-col">
-        <button className="btn-sim" disabled={busy || (s.scenario === "upload" && !up)} onClick={inc.simulate}>{simLabel}</button>
-      </div>
-      <Funnel inc={inc} />
-      <EconomicsBadge inc={inc} />
-    </header>
-  );
-}
 
 function useCountUp(to: number | null, run: boolean, dur = 600) {
   const [v, setV] = useState<number | null>(null);
@@ -79,7 +24,7 @@ function useCountUp(to: number | null, run: boolean, dur = 600) {
   return v;
 }
 
-function Funnel({ inc }: { inc: Incident }) {
+export function Funnel({ inc }: { inc: Incident }) {
   const { s } = inc;
   const st = s.response?.stats;
   const classified = s.classify !== "none" && st;
@@ -124,7 +69,7 @@ function Funnel({ inc }: { inc: Incident }) {
   );
 }
 
-function EconomicsBadge({ inc }: { inc: Incident }) {
+export function EconomicsBadge({ inc }: { inc: Incident }) {
   const { s } = inc;
   const e = s.response?.economics;
   if (!e || !DONE.includes(s.status)) return null;

@@ -1,60 +1,53 @@
 "use client";
-import { useEffect } from "react";
+// Round 3 main view: one centred column, one button, one answer.
+import { useEffect, useState } from "react";
 import { useIncident } from "@/state/useIncident";
-import { useDemo } from "@/state/useDemo";
-import { TopBar } from "./TopBar";
-import { LogFeed } from "./LogFeed";
-import { Storyboard } from "./Storyboard";
-import { Drawer } from "./Drawer";
+import { cardsFor, verdictFor, watchFor } from "@/state/verdict";
+import { Header } from "./Header";
+import { RunCard } from "./RunCard";
+import { Progress } from "./Progress";
+import { IncidentCard, VerdictView, Watching } from "./Incidents";
+import { Details } from "./Details";
 
 export function Dashboard() {
   const inc = useIncident();
-  const demo = useDemo(inc);
-  const { selectScenario, simulate, contain, reset } = inc;
-  const { play } = demo;
+  const { s, busy, check, takeFile } = inc;
+  const [drag, setDrag] = useState(false);
 
+  // ?demo=1 just presses the button
   useEffect(() => {
-    if (new URLSearchParams(location.search).get("demo") === "1") {
-      const id = setTimeout(() => void play(), 600);
-      return () => clearTimeout(id);
-    }
-  }, [play]);
+    if (new URLSearchParams(location.search).get("demo") !== "1") return;
+    const id = setTimeout(() => check("sample"), 600);
+    return () => clearTimeout(id);
+  }, [check]);
 
-  useEffect(() => {
-    if (new URLSearchParams(location.search).get("demo") === "1") document.body.classList.add("demo");
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target as HTMLElement;
-      if (/INPUT|TEXTAREA/.test(t.tagName)) return;
-      const k = e.key.toLowerCase();
-      if (k === "1") selectScenario("cred-stuffing");
-      else if (k === "2") selectScenario("api-key-abuse");
-      else if (k === "3") selectScenario("normal");
-      else if (k === " " && t.tagName !== "BUTTON") { e.preventDefault(); simulate(); }
-      else if (k === "c") contain();
-      else if (k === "r") reset();
-    };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, [selectScenario, simulate, contain, reset]);
+  const done = s.status === "active-breach" || s.status === "contained" || s.status === "all-clear";
+  const cards = done ? cardsFor(s) : [];
+  const watch = done ? watchFor(s) : [];
+  const verdict = verdictFor(cards, watch.length);
 
   return (
-    <>
-      <div className="app">
-        <TopBar inc={inc} demo={demo} />
-        <main className="cols">
-          <LogFeed inc={inc} />
-          <Storyboard inc={inc} />
-          <Drawer inc={inc} />
-        </main>
-      </div>
-      {demo.caption && demo.running ? (
-        <div className="caption-bar" role="status" aria-live="polite">
-          <span className="caption-tag">{demo.running ? "▶ Demo" : "■ Demo"}</span>
-          <span className="caption-text">{demo.caption(inc.s)}</span>
-          <button className="caption-x" aria-label="Close caption" onClick={demo.dismiss}>✕</button>
-        </div>
-      ) : null}
-    </>
+    <div
+      className="page"
+      onDragEnter={(e) => { e.preventDefault(); if (!busy) setDrag(true); }}
+      onDragOver={(e) => e.preventDefault()}
+      onDragLeave={(e) => { if (e.currentTarget === e.target) setDrag(false); }}
+      onDrop={(e) => { e.preventDefault(); setDrag(false); void takeFile(e.dataTransfer.files[0]); }}
+    >
+      <Header inc={inc} />
+      <main className="col">
+        {busy ? <Progress inc={inc} /> : !done ? <RunCard inc={inc} compact={false} drag={drag} /> : null}
+        {done ? (
+          <>
+            <VerdictView inc={inc} verdict={verdict} />
+            {cards.map((c) => <IncidentCard key={c.chain.id} inc={inc} card={c} />)}
+            <Watching items={watch} />
+            <RunCard inc={inc} compact drag={drag} />
+          </>
+        ) : null}
+        <Details inc={inc} />
+        <p className="foot">Synthetic demo data. Blocking is simulated in this demo; email alerts are real in owner mode.</p>
+      </main>
+    </div>
   );
 }

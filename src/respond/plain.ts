@@ -14,6 +14,19 @@ export const RULE_PLAIN: Record<RuleId, string> = {
 };
 
 const MAX_HEADLINE = 70;
+const MAX_TITLE = 32;
+
+/** Short sentence-case title per rule (<= 32 chars), for watch rows and the chain fallback. */
+export const RULE_TITLE: Record<RuleId, string> = {
+  R1_CRED_STUFFING: "Many password tries",
+  R2_SUSPICIOUS_LOGIN: "Suspicious account sign-in",
+  R3_BULK_EXPORT: "Large data download",
+  R4_KEY_ABUSE: "Key used from unknown places",
+  R5_PRIVESC: "Unexpected admin change",
+  R6_PATH_SCAN: "Website searched for weak spots",
+  R7_INJECTION: "Odd requests to the website",
+  R8_BRUTE_FORCE: "Password guessing on one account",
+};
 const clamp = (s: string, n = MAX_HEADLINE) => (s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const isInternal = (ip: string) => ip.startsWith("10.");
@@ -27,24 +40,24 @@ export function listOf(items: string[]): string {
 const short = (r: RuleId) => r.split("_")[0];
 
 /** Headline by the set of rules in the chain; first match wins. */
-const HEADLINES: { all: string[]; text: string }[] = [
-  { all: ["R4", "R5", "R3"], text: "A leaked access key was used to change admin rights and take data" },
-  { all: ["R4", "R3"], text: "A leaked access key was used to download your data" },
-  { all: ["R4", "R5"], text: "A leaked access key was used to change admin rights" },
-  { all: ["R4"], text: "A leaked access key is being used from unknown places" },
-  { all: ["R2", "R3"], text: "Someone broke into an account and downloaded your data" },
-  { all: ["R1", "R3"], text: "Someone broke into an account and downloaded your data" },
-  { all: ["R8", "R3"], text: "Someone broke into an account and downloaded your data" },
-  { all: ["R1", "R2"], text: "Someone guessed a password and got into an account" },
-  { all: ["R8", "R2"], text: "Someone guessed a password and got into an account" },
-  { all: ["R2"], text: "Someone got into an account from a suspicious address" },
-  { all: ["R5"], text: "Admin rights were changed unexpectedly" },
-  { all: ["R3"], text: "Unusually large data downloads from one account" },
-  { all: ["R6", "R7"], text: "Someone scanned your website and tried to break in through it" },
-  { all: ["R7"], text: "Someone tried to trick your website into handing over data" },
-  { all: ["R6"], text: "Someone searched your website for weak spots" },
-  { all: ["R1"], text: "Someone tried many passwords on many accounts" },
-  { all: ["R8"], text: "Someone is guessing the password of one account" },
+const HEADLINES: { all: string[]; text: string; title: string }[] = [
+  { all: ["R4", "R5", "R3"], text: "A leaked access key was used to change admin rights and take data", title: "Leaked key misused" },
+  { all: ["R4", "R3"], text: "A leaked access key was used to download your data", title: "Leaked key used to take data" },
+  { all: ["R4", "R5"], text: "A leaked access key was used to change admin rights", title: "Leaked key changed admin rights" },
+  { all: ["R4"], text: "A leaked access key is being used from unknown places", title: "Leaked key in use" },
+  { all: ["R2", "R3"], text: "Someone broke into an account and downloaded your data", title: "Account break-in and data theft" },
+  { all: ["R1", "R3"], text: "Someone broke into an account and downloaded your data", title: "Account break-in and data theft" },
+  { all: ["R8", "R3"], text: "Someone broke into an account and downloaded your data", title: "Account break-in and data theft" },
+  { all: ["R1", "R2"], text: "Someone guessed a password and got into an account", title: "Account broken into" },
+  { all: ["R8", "R2"], text: "Someone guessed a password and got into an account", title: "Account broken into" },
+  { all: ["R2"], text: "Someone got into an account from a suspicious address", title: "Suspicious account sign-in" },
+  { all: ["R5"], text: "Admin rights were changed unexpectedly", title: "Unexpected admin change" },
+  { all: ["R3"], text: "Unusually large data downloads from one account", title: "Large data download" },
+  { all: ["R6", "R7"], text: "Someone scanned your website and tried to break in through it", title: "Site scan and break-in attempt" },
+  { all: ["R7"], text: "Someone tried to trick your website into handing over data", title: "Attempt to trick the website" },
+  { all: ["R6"], text: "Someone searched your website for weak spots", title: "Website searched for weak spots" },
+  { all: ["R1"], text: "Someone tried many passwords on many accounts", title: "Many password tries" },
+  { all: ["R8"], text: "Someone is guessing the password of one account", title: "Password guessing on one account" },
 ];
 
 /** The address a step came from: the chain IP named in its summary, else the first outside IP. */
@@ -84,16 +97,17 @@ function storyLine(chain: AttackChain, step: ChainStep, i: number, ips: string[]
 export function describeChain(
   chain: AttackChain,
   assessment?: AiAssessment,
-): { headline: string; story: string[]; nextSteps: string[] } {
+): { title: string; headline: string; story: string[]; nextSteps: string[] } {
   void assessment; // the words come from the chain; the AI text stays in the technical details
   const rules = new Set(chain.steps.map((s) => short(s.rule)));
   const has = (r: string) => rules.has(r);
   const ips = chain.entities.ips.filter((ip) => !isInternal(ip));
   const { users, apiKeys } = chain.entities;
 
-  const headline = clamp(
-    HEADLINES.find((h) => h.all.every(has))?.text ?? (chain.steps[0] ? RULE_PLAIN[chain.steps[0].rule] : "Suspicious activity"),
-  );
+  const match = HEADLINES.find((h) => h.all.every(has));
+  const first = chain.steps[0]?.rule;
+  const headline = clamp(match?.text ?? (first ? RULE_PLAIN[first] : "Suspicious activity"));
+  const title = clamp(match?.title ?? (first ? RULE_TITLE[first] : "Suspicious activity"), MAX_TITLE);
   const story = chain.steps.map((s, i) => storyLine(chain, s, i, ips));
 
   const next: string[] = [];
@@ -106,7 +120,7 @@ export function describeChain(
   if ((has("R1") || has("R8")) && !has("R2")) next.push("Turn on two-step sign-in for staff accounts.");
   if (next.length < 2) next.push("Ask your IT contact to look over the technical details.");
 
-  return { headline, story, nextSteps: next.slice(0, 4) };
+  return { title, headline, story, nextSteps: next.slice(0, 4) };
 }
 
 const WATCH: Record<RuleId, { headline: (v: string) => string; one: string; many: string }> = {
@@ -121,10 +135,11 @@ const WATCH: Record<RuleId, { headline: (v: string) => string; one: string; many
 };
 
 /** A hit that is in no chain: watched only, never sent to the AI. */
-export function describeWatch(hit: RuleHit): { headline: string; detail: string } {
+export function describeWatch(hit: RuleHit): { title: string; headline: string; detail: string } {
   const w = WATCH[hit.rule];
   const n = hit.eventIds.length;
   return {
+    title: RULE_TITLE[hit.rule],
     headline: clamp(w.headline(hit.entity.value)),
     detail: `${plural(n, w.one, w.many)}, and nothing else followed. We are watching it; nothing to do right now.`,
   };

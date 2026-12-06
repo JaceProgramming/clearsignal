@@ -50,6 +50,23 @@ describe("describeChain", () => {
     for (const s of [d.headline, ...d.story, ...d.nextSteps]) expect(s).not.toMatch(JARGON);
   });
 
+  it.each(ALL)("%s: short title, 6..32 chars, sentence case, no jargon (ROUND3.1)", (_n, chain) => {
+    const { title } = describeChain(chain);
+    expect(title.length).toBeGreaterThanOrEqual(6);
+    expect(title.length).toBeLessThanOrEqual(32);
+    expect(title[0]).toBe(title[0].toUpperCase());
+    expect(title.slice(1)).toBe(title.slice(1).toLowerCase());
+    expect(title).not.toMatch(JARGON);
+    expect(title).not.toMatch(/[.…]$/);
+  });
+
+  it("titles for the three mixed stories", () => {
+    expect(describeChain(asMixed(chainA().chain)).title).toBe("Account break-in and data theft");
+    expect(describeChain(asMixed(chainB())).title).toBe("Leaked key misused");
+    expect(describeChain(chainScan()).title).toBe("Site scan and break-in attempt");
+    expect(describeChain(pivoted()).title).toBe("Account break-in and data theft");
+  });
+
   it("A: account break-in and data download; next steps name the user and the leak", () => {
     const d = describeChain(asMixed(chainA().chain));
     expect(d.headline).toMatch(/broke into an account/i);
@@ -98,10 +115,17 @@ describe("describeWatch", () => {
     for (const s of [w.headline, w.detail]) expect(s).not.toMatch(JARGON);
   });
 
+  it("R8 title", () => {
+    expect(describeWatch(bruteHit()).title).toBe("Password guessing on one account");
+  });
+
   it.each(Object.keys(RULE_PLAIN) as RuleId[])("%s watch text is plain", (rule) => {
     const hit: RuleHit = { ...bruteHit(), rule, entity: { kind: "ip", value: "198.51.100.77" } };
     const w = describeWatch(hit);
     expect(w.headline.length).toBeLessThanOrEqual(70);
-    for (const s of [w.headline, w.detail]) expect(s).not.toMatch(JARGON);
+    expect(w.title.length).toBeGreaterThanOrEqual(6);
+    expect(w.title.length).toBeLessThanOrEqual(32);
+    expect(w.title[0]).toBe(w.title[0].toUpperCase());
+    for (const s of [w.title, w.headline, w.detail]) expect(s).not.toMatch(JARGON);
   });
 });

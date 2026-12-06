@@ -16,7 +16,7 @@ Source of truth for every session. If another doc disagrees with this file, this
 | D3 | Third coding session | `respond`: Stage 2 AI + cached fallback, remediation generators (Nginx/WAF rule, revoke command, Markdown report), economics calculation, post-containment attacker stream. |
 | D4 | AI at the venue | Cached fallback is the default demo path. Live call to `claude-haiku-5-5` when an API key is present, 4 s timeout, then cache. A small `live` / `cached` label is always shown. |
 | D5 | Economics badge | Computed from real counts (events sent with vs without filter) x a token estimate x the current Haiku 5.5 price, labelled "est.". The price constant and its source date are written in `docs/DETECTION.md`; verify current pricing with the claude-api skill when writing it. No invented figures. |
-| D6 | State | `/api/analyze` is stateless. Containment status, audit log and the 403 stream are client-side state (Vercel functions do not share memory). |
+| D6 | State | `/api/analyze` is stateless. Containment status, audit log and the 403 stream are client-side state (Workers isolates do not share memory). |
 | D7 | Upload | Parsed in the browser, 2 MB cap. JSON array of `LogEvent` or CSV with header `ts,ip,user,method,path,status,bytes,ua` plus optional `apiKey,role,sessionId`. Bad file -> inline one-line error, no crash. |
 | D8 | Simulate button | Label follows the scenario: "Simulate Attack" for the two attack datasets, "Run Stress Test" for Normal Traffic. Always replays the selected dataset. |
 | D9 | Chains | Storyboard renders N steps (1..6), not a fixed 3. Multiple chains: list them; funnel shows "N chains". No chain: all-clear state. |
@@ -24,15 +24,16 @@ Source of truth for every session. If another doc disagrees with this file, this
 | D11 | Tailwind | Tailwind v4 (`@theme` tokens in `src/app/globals.css`). Design defines tokens in `docs/DESIGN.md`; `ui` copies them into `globals.css` at T+0. |
 | D12 | Kiro | Not required. Credited in the README only if used. Claude Code, create-next-app and all libraries are always credited. |
 | D13 | Deck and video | Not part of the 120-min coding window. Done after feature freeze: one YouTube recording (also the backup video), 6-slide deck. |
-| D14 | Vercel | Deploy is a user action via the Vercel dashboard (repo import, API key set in the dashboard). Claude never runs Vercel CLI deploy or env commands. First deploy at the T+60 sync, not at the end. |
-| D15 | API key locally | Set with `export ANTHROPIC_API_KEY=...` in the shell. No local env file is needed; the setup script copies one only if it exists. |
+| D14 | Hosting | Cloudflare, not Vercel (user decision 2026-12-06). The event app is Next.js App Router run on Cloudflare Workers via **vinext** (Cloudflare's default for new Next.js projects). Fallback: OpenNext for Cloudflare, only if the Step 2 dry-run shows vinext cannot run the app. The live API key is set as a Workers secret by the user (Cloudflare dashboard, or `wrangler secret put ANTHROPIC_API_KEY` typed by the user). `wrangler login` and production deploys are user actions; Claude may run preview deploys only when asked. First deploy at the T+60 sync, not at the end. |
+| D15 | API key locally | Not needed: the cached fallback is the default (D4). If a live local test is wanted, `docs/DEPLOY.md` documents the one supported way (Workers local dev reads a local secrets file that the machine guard blocks Claude from reading; the user creates it by hand). |
+| D16 | Pre-event UI/UX demo | A standalone clickable prototype in `docs/design/prototype/` (plain HTML/CSS/JS, fake data, no build step, not imported by the app). It shows the full demo path: Simulate -> funnel collapse -> storyboard -> Contain -> 403 stream -> Run Stress Test all-clear. Owned by `design`. Published to Cloudflare (Workers static assets) as a preview for rehearsal and pitch practice. It is a guide; the event app is still built from scratch. |
 
 ## 3. Timeline on the day (2026-12-08)
 Start time is not fixed. Plans use relative times (T+0 .. T+120). Hard constraint: submission by 3:45 PM (closes 4:00 PM), lunch 12:30-1:15. After freeze, at least 90 min is needed for deploy check, video, deck, README links and submission. Latest safe coding start is therefore about 11:30 AM.
 
 ## 4. Branches
 - Harness phase (now): `claude-md`, `design`, `harness`, each merged into `main`. The result is tagged `harness-v1`.
-- Coding phase (event): `engine`, `ui`, `respond`, all created from `harness-v1`. `main` is the integration branch.
+- Coding phase (event): `engine`, `ui`, `respond`, created from `main` after the T+0 scaffold commit on top of `harness-v1` (runbook step 5). `main` is the integration branch.
 - Dev ports: engine 3000, ui 3001, respond 3002.
 
 ## 5. Folder layout (created at T+0)
@@ -75,14 +76,15 @@ Rules:
 ## 7. Commands (npm scripts, fixed names)
 | Script | Command |
 |---|---|
-| dev | `next dev -p ${PORT:-3000}` |
-| build | `next build` |
+| dev | vinext dev server on `${PORT:-3000}` (exact form set by the harness dry-run) |
+| build | vinext build |
+| deploy:preview | Cloudflare preview deploy (run only when the user asks) |
 | typecheck | `tsc --noEmit` |
 | lint | `eslint .` |
 | test | `vitest run` |
 
 ## 8. T+0 runbook (owner: main, about 10 min)
-1. Scaffold into a scratch directory, not the repo: `npx create-next-app@latest <scratch>/sitn --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --yes`.
+1. Scaffold into a scratch directory, not the repo, with vinext's new-project setup (`create-vinext-app`, Cloudflare target, TypeScript, Tailwind, App Router, `src/` dir). The harness session fills in the exact command from the current vinext docs and proves it in the Step 2 dry-run.
 2. Copy it into the repo without overwriting harness files: `rsync -a --ignore-existing --exclude .git <scratch>/sitn/ ./`.
 3. `npm i -D vitest` and `npm i @anthropic-ai/sdk`; set the npm scripts from section 7.
 4. Paste `docs/CONTRACT.md`'s code block into `src/types.ts`.

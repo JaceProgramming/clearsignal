@@ -94,3 +94,26 @@ Contract, this file, CLAUDE.md and DETECTION updates, `cloudflare.config.ts` sec
 ## Cut order
 1. R8 and the lone watch hit (13:40). 2. Pivot inside details. 3. Email on the deployed site (stays local only).
 Never cut: the single button, the verdict, the mixed log, auto-block at 90, the overflow check.
+
+## Round 3.1: light dashboard (user feedback 13:02, wins over the "ui" main-view list above)
+The user looked at the first build: too many buttons and words, the result is not understood at a glance, and it looks hard. They want a white theme with black text, charts, and wording for native English readers. Reference style: clean light security dashboards (stat tiles, a risk gauge, small bar charts, a short findings table).
+
+Theme (tokens in `@theme`, whole app including details): page `#f6f7f9`, cards `#ffffff`, text `#111827`, muted `#4b5563`, border `#e5e7eb`, primary `#2563eb`; status red `#dc2626` (serious), amber `#b45309` (needs OK), green `#15803d` (blocked / safe), grey `#6b7280` (watching). Contrast 4.5:1 minimum. No dark surfaces.
+
+Before the click (max 2 visible controls):
+- Header: product name on the left, one **Settings** button on the right. Its popover holds the Auto-protect switch and the owner sign-in. Nothing else in the header.
+- Centre: headline "Are we under attack?", one primary button **Check my logs**, one quiet text link **More options** that reveals "Use my own log file" and "Try a quiet day".
+
+Result (max width about 1040 px, cards in a grid, stacks on phone):
+1. **Status card** (wide): a large icon and at most four words ("1 attack blocked"), one short line under it ("2 more need your OK"). A small `AI: live` / `AI: cached` chip. One email line only when it matters ("Alert emailed to j***@…" or "Sign in to get email alerts").
+2. **Risk gauge** (beside the status card): a half-circle SVG gauge for the highest risk score, the number in the middle, one word under it (High / Medium / Low from the policy thresholds).
+3. **Three stat tiles**, each one number, one label of at most three words and one small chart:
+   - "Lines checked": the raw count, with a single stacked bar, normal vs suspicious (from `stats`).
+   - "Incidents": the chain count, with a segmented bar or donut by state: blocked, needs OK, watching.
+   - "When it happened": a small bar chart of flagged events per time bucket across the log's own time range (from `hits` + `events[].ts`), so the attack bursts are visible.
+4. **Incidents table**, one row each, highest risk first: a status icon and word, a short title (at most about 32 characters, from `describeChain().title`), a thin 0-100 risk bar with the number, and one action on the right: a **Block** button, or "Blocked" with a small Undo link. Clicking the row opens the story and next steps. The IP list and "(demo block)" move inside the opened row. The watch item is a last, greyed row with the word "Watching".
+5. Below: one text link **Technical details**, and "Check again" as a small secondary button in the header. Footer, one short line: "Demo data. Blocks are simulated."
+
+Rules: charts are inline SVG (no new dependency), every figure is computed (D1), each chart has a text label so nothing depends on colour alone, and the overflow check (375 / 768 / 1280) still applies. Wording: short, everyday English, sentence case, no sentence over about 12 words in the main view.
+
+respond: `describeChain` also returns `title` (at most 32 characters, e.g. "Account break-in and data theft", "Leaked key misused", "Website scan and break-in attempt"); `describeWatch` also returns a `title` (e.g. "Password guessing on one account").

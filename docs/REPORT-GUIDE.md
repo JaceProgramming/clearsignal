@@ -8,13 +8,13 @@ It describes the product as it is now (Round 3.2, 2026-12-06). `README.md` and `
 
 | What | Link |
 |---|---|
-| Live app (published domain) | https://signal-in-the-noise.simjae325.workers.dev |
-| Advanced view of the live app | https://signal-in-the-noise.simjae325.workers.dev/?advanced=1 |
+| Live app (published domain) | https://clearsignal.simjae325.workers.dev |
+| Advanced view of the live app | https://clearsignal.simjae325.workers.dev/?advanced=1 |
 | Source code | https://github.com/JaceProgramming/clearsignal |
 | Demo video (YouTube, unlisted) | TODO: add the link |
 | Deck (PDF) | TODO: add the link |
 
-The product was renamed from "Signal in the Noise" to **ClearSignal** on 2026-12-06. The live app keeps its original address. Use "ClearSignal" in the deck, the report and the video; "Find the signal in the noise" works as the tagline.
+The product was renamed from "Signal in the Noise" to **ClearSignal** on 2026-12-06. The live app moved to https://clearsignal.simjae325.workers.dev; the earlier address (signal-in-the-noise.simjae325.workers.dev) still works. Use "ClearSignal" in the deck, the report and the video; "Find the signal in the noise" works as the tagline.
 
 Team name: **Elephant**. Member names and roles: TODO.
 

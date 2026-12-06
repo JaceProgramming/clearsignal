@@ -8,13 +8,13 @@ ClearSignal reads thousands of server log lines, sets the normal ones aside with
 
 | | Link |
 |---|---|
-| Live app | https://signal-in-the-noise.simjae325.workers.dev |
-| Advanced view | https://signal-in-the-noise.simjae325.workers.dev/?advanced=1 |
+| Live app | https://clearsignal.simjae325.workers.dev |
+| Advanced view | https://clearsignal.simjae325.workers.dev/?advanced=1 |
 | Demo video | _TODO: YouTube (unlisted)_ |
 | Pitch deck | _TODO: PDF link_ |
 | Repository | https://github.com/JaceProgramming/clearsignal |
 
-The live app keeps its original address from when the project was called Signal in the Noise.
+The earlier address, https://signal-in-the-noise.simjae325.workers.dev, from when the project was called Signal in the Noise, still works.
 
 ![Result screen: 1 attack blocked, risk gauge at 92, 3,500 lines checked, four incidents](docs/images/result.jpg)
 

@@ -27,7 +27,7 @@ const forMode = (mode: string | undefined) =>
 export default defineConfig({
   worker: ({ mode }) =>
     defineWorker({
-      name: "signal-in-the-noise",
+      name: "clearsignal",
       entrypoint: "vinext/server/fetch-handler",
       compatibilityDate: "2026-12-06",
       compatibilityFlags: ["nodejs_compat"],

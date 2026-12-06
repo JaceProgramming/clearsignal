@@ -14,7 +14,7 @@ Hooks block Claude from login, secrets and production deploys (`.claude/hooks/ba
 
 ## Round 3: owner mode (user decision 2026-12-06, replaces the "no AI secret on Cloudflare" notes below)
 Live AI and the admin alert email run on the deployed Worker only for requests that carry the owner password (`docs/ROUND3.md`). Every other visitor gets the cached answer and no email.
-- The user sets five values, by hand, in two places: the Cloudflare dashboard (the Worker `signal-in-the-noise` > Settings > Variables and Secrets > Add, type Secret) and the local secrets file for `npm run dev`.
+- The user sets five values, by hand, in two places: the Cloudflare dashboard (the Worker `clearsignal` > Settings > Variables and Secrets > Add, type Secret) and the local secrets file for `npm run dev`.
   - `OWNER_PASSWORD`: long, 16 characters or more (the Worker cannot count wrong guesses).
   - `GEMINI_API_KEY`: from Google AI Studio; set a spend cap on the key.
   - `RESEND_API_KEY`: from the Resend dashboard.

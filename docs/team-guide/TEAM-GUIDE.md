@@ -1,6 +1,6 @@
 # ClearSignal: team guide (English)
 
-**Live app:** https://signal-in-the-noise.simjae325.workers.dev
+**Live app:** https://clearsignal.simjae325.workers.dev
 
 ## 1. What we built, in one sentence
 A security dashboard that reads thousands of server log lines, throws away about 99% of the harmless ones with simple rules, and sends only the one suspicious "attack story" to an AI, which explains it in plain English.
@@ -74,7 +74,7 @@ Checked on the live app:
 
 # ClearSignal: 팀 가이드 (한국어)
 
-**배포 주소:** https://signal-in-the-noise.simjae325.workers.dev
+**배포 주소:** https://clearsignal.simjae325.workers.dev
 
 ## 1. 한 문장으로
 서버 로그 수천 줄을 읽어 무해한 줄 약 99%를 간단한 규칙으로 버리고, 남은 **공격 이야기 하나만** AI에게 보내 쉬운 말로 설명하게 하는 보안 대시보드입니다.
@@ -148,7 +148,7 @@ Checked on the live app:
 
 # ClearSignal：团队指南（简体中文）
 
-**在线地址：** https://signal-in-the-noise.simjae325.workers.dev
+**在线地址：** https://clearsignal.simjae325.workers.dev
 
 ## 1. 一句话说明
 这是一个安全仪表盘：它读取几千行服务器日志，用简单规则丢掉约 99% 无害的日志，只把剩下的**一个攻击故事**交给 AI，由 AI 用通俗的语言解释发生了什么。
@@ -222,7 +222,7 @@ Checked on the live app:
 
 # ClearSignal: panduan pasukan (Bahasa Melayu)
 
-**Aplikasi dalam talian:** https://signal-in-the-noise.simjae325.workers.dev
+**Aplikasi dalam talian:** https://clearsignal.simjae325.workers.dev
 
 ## 1. Dalam satu ayat
 Papan pemuka keselamatan yang membaca ribuan baris log pelayan, membuang kira-kira 99% baris yang tidak berbahaya menggunakan peraturan mudah, dan hanya menghantar **satu "cerita serangan"** kepada AI, yang kemudian menerangkannya dalam bahasa mudah.

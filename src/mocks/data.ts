@@ -6,7 +6,7 @@ import type {
   RemediationPlan, RuleHit, RuleId, ScenarioId,
 } from "@/types";
 
-type MockScenario = Exclude<ScenarioId, "upload">;
+type MockScenario = Exclude<ScenarioId, "upload" | "mixed">;
 
 export interface MockDataset {
   events: LogEvent[];
@@ -102,6 +102,7 @@ function finalize(prefix: string, raw: RawEv[]) {
 const TITLES: Record<RuleId, string> = {
   R1_CRED_STUFFING: "Credential stuffing", R2_SUSPICIOUS_LOGIN: "Login from attacker IP", R3_BULK_EXPORT: "Bulk data export",
   R4_KEY_ABUSE: "API key used from many IPs", R5_PRIVESC: "Privilege escalation",
+  R6_PATH_SCAN: "Site scan", R7_INJECTION: "Injection attempts", R8_BRUTE_FORCE: "Password guessing on one account",
 };
 const mb = (b: number) => Math.round(b / 1e6) + " MB";
 const secs = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 1000);
@@ -211,7 +212,9 @@ function build(scenario: MockScenario): MockDataset {
 }
 
 const cache = new Map<MockScenario, MockDataset>();
-export function mockDataset(s: MockScenario): MockDataset {
+/** 'mixed' has no mock of its own: it falls back to scenario A. */
+export function mockDataset(scenario: Exclude<ScenarioId, "upload">): MockDataset {
+  const s: MockScenario = scenario === "mixed" ? "cred-stuffing" : scenario;
   let d = cache.get(s);
   if (!d) { d = build(s); cache.set(s, d); }
   return d;

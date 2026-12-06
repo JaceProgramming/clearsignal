@@ -16,6 +16,7 @@ export const SCENARIO_LABEL: Record<ScenarioId, string> = {
   "cred-stuffing": "Cred Stuffing → Exfil",
   "api-key-abuse": "API Key → PrivEsc",
   normal: "Normal Traffic",
+  mixed: "Sample log",
   upload: "Upload",
 };
 

@@ -18,6 +18,11 @@ Owner: `engine` implements the rules; `respond` implements the economics. Types 
 | `R3_BULK_EXPORT` | user, else sessionId, else apiKey | `GET` on a path starting `/export`, 2xx, by one principal within 5 min: >= 20 requests OR total `bytes` >= 50,000,000 | the export events inside the window |
 | `R4_KEY_ABUSE` | apiKey | one `apiKey` seen from >= 3 distinct IPs within 10 min | every event of that key inside the window |
 | `R5_PRIVESC` | user, else apiKey | a request with 2xx to a path starting `/admin` by a principal whose `role` is known and not `admin` (no role, e.g. from an access log, never fires) | each such event |
+| `R6_PATH_SCAN` (Round 3) | ip | one IP gets >= 15 responses with status 404 or 403 on >= 15 distinct paths within 60 s | the probe responses inside the window |
+| `R7_INJECTION` (Round 3) | ip | >= 3 requests from one IP within 5 min whose path or query (case-insensitive, URL-decoded once) matches SQL injection, path traversal or script injection patterns | the matching requests inside the window |
+| `R8_BRUTE_FORCE` (Round 3) | user | >= 8 failed logins (`POST /login`, 401) on one `user` from one IP within 5 min | the failed logins inside the window |
+
+R6 and R7 need only an IP and a URL, so they also fire on a plain Nginx or Apache access log.
 
 Notes:
 - R2 deliberately has no "new IP for this user" clause. A travelling user is normal and must not alert (see decoys).

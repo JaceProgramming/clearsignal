@@ -36,7 +36,10 @@ export function Drawer({ inc }: { inc: Incident }) {
           </div>
         ))}
         {!s.plans.length && ips.length === 0 ? <div className="hint">Building remediation plan…</div> : null}
-        <button className="btn-report" onClick={inc.downloadReport}>⇩ Download incident report (.md)</button>
+        <div className="report-row">
+          <button className="btn-report" onClick={inc.downloadReport}>⇩ Download report (.md)</button>
+          <CopySummary inc={inc} />
+        </div>
         <AuditLog inc={inc} />
       </>
     );
@@ -51,6 +54,12 @@ export function Drawer({ inc }: { inc: Incident }) {
         </div>
         {showBtn ? (
           <button className={"btn-contain " + btnCls} disabled={s.status !== "active-breach" || s.containing} onClick={() => inc.contain()}>{btnText}</button>
+        ) : null}
+        {inc.canPivot || s.pivoting ? (
+          <button className="btn-pivot" disabled={s.pivoting} onClick={inc.pivot}
+            title="Simulation: the attacker retries credential stuffing from a fresh IP in the same range">
+            {s.pivoting ? "◌ Attacker probing from a new IP…" : "⇄ Attacker switches IP"}
+          </button>
         ) : null}
       </div>
       <div className="panel-body drawer-body">{body}</div>
@@ -90,5 +99,16 @@ function AuditLog({ inc }: { inc: Incident }) {
         ))}
       </ol>
     </div>
+  );
+}
+
+function CopySummary({ inc }: { inc: Incident }) {
+  const [state, setState] = useState<"idle" | "ok" | "fail">("idle");
+  return (
+    <button className="btn-report" title="Five plain-text lines for Slack or KakaoTalk" onClick={async () => {
+      const ok = await inc.copyBrief();
+      setState(ok ? "ok" : "fail");
+      setTimeout(() => setState("idle"), 1500);
+    }}>{state === "ok" ? "Copied ✓" : state === "fail" ? "Clipboard blocked" : "⧉ Copy summary"}</button>
   );
 }

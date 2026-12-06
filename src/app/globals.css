@@ -310,3 +310,21 @@ pre.code { margin: 0; padding: .625rem; border-radius: .25rem; background: var(-
   .caption-bar { border-radius: .75rem; }
   .caption-text { white-space: normal; }
 }
+
+/* ---------- H4 evidence ---------- */
+.evidence { display: flex; flex-wrap: wrap; gap: .25rem .375rem; margin-top: .375rem; }
+.ev { padding: .0625rem .375rem; border-radius: .25rem; background: var(--color-canvas); font-family: var(--font-mono); font-size: .75rem; color: var(--color-ink-muted); white-space: nowrap; }
+.ev.met { border-left: 3px solid var(--color-signal); }
+.ev.met > span:first-child { color: var(--color-signal); font-weight: 700; }
+.ev.unmet { border-left: 3px solid var(--color-line); }
+.ev b { color: var(--color-ink); }
+.ev-cond { width: 100%; font-size: .75rem; color: var(--color-ink-faint); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- H6 sample, H9 summary, H8 pivot ---------- */
+.seg .sample { margin-left: .125rem; color: var(--color-ai); font-size: .75rem; }
+.report-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; }
+.report-row .btn-report { padding: 0 .5rem; font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn-pivot { height: 2.5rem; width: 100%; border-radius: var(--radius-card); border: 1px dashed var(--color-breach); color: var(--color-breach); background: var(--color-breach-bg); font-weight: 700; }
+.btn-pivot:disabled { opacity: .7; }
+.pivot-banner { padding: .625rem .875rem; border-radius: var(--radius-card); border-left: 4px solid var(--color-breach); background: var(--color-breach-bg); color: var(--color-breach); font-size: 1rem; }

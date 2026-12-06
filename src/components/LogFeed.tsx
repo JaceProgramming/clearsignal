@@ -16,6 +16,7 @@ export function LogFeed({ inc }: { inc: Incident }) {
 
   const variant = (e: FeedEvent): Variant => {
     if (e.blocked) return "blocked";
+    if (e.pivot) return "attacker";
     if (s.classify === "full" && attackerIps.has(e.ip)) return "attacker";
     if (s.classify !== "none" && flagged.has(e.id)) return "signal";
     return "noise";

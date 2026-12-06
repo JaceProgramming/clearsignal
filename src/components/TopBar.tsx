@@ -35,7 +35,7 @@ export function TopBar({ inc, demo }: { inc: Incident; demo: Demo }) {
           ))}
           <button
             className={"upload" + (drag ? " drag" : "")} role="radio" aria-checked={s.scenario === "upload"} disabled={busy}
-            title={s.uploadMsg?.text ?? "JSON array of LogEvent or CSV, max 2 MB"}
+            title={s.uploadMsg?.text ?? "Nginx/Apache access log (.log/.txt), JSON array of LogEvent or CSV, max 2 MB"}
             style={s.uploadMsg?.err ? { color: "var(--color-breach)" } : undefined}
             onClick={() => (up && s.scenario !== "upload" ? inc.selectScenario("upload") : fileRef.current?.click())}
             onDragEnter={(e) => { e.preventDefault(); setDrag(true); }}
@@ -45,8 +45,10 @@ export function TopBar({ inc, demo }: { inc: Incident; demo: Demo }) {
           >
             {up ? `⇪ ${up.name.length > 14 ? up.name.slice(0, 13) + "…" : up.name}` : "⇪ Upload…"}
           </button>
+          <button className="sample" disabled={busy} onClick={inc.downloadSample}
+            title="Download scenario A as an Nginx combined access.log, then upload it. Rules correlate on user or API key, so plain IP-only logs mostly end all-clear.">⇩ Sample access.log</button>
         </div>
-        <input ref={fileRef} type="file" accept=".json,.csv,application/json,text/csv" hidden
+        <input ref={fileRef} type="file" accept=".json,.csv,.log,.txt,application/json,text/csv,text/plain" hidden
           onChange={(e) => { void inc.takeFile(e.target.files?.[0]); e.target.value = ""; }} />
         {s.uploadMsg?.err || s.error ? <div className="upload-msg err">{s.uploadMsg?.err ? s.uploadMsg.text : s.error}</div> : null}
       </div>
@@ -107,7 +109,7 @@ function Funnel({ inc }: { inc: Incident }) {
   return (
     <div className="funnel">
       <div className="funnel-row">
-        <div><div className="label">Raw logs</div><div className="funnel-num">{empty ? "—" : fmtN(s.shown)}</div></div>
+        <div><div className="label">Raw logs</div><div className="funnel-num">{empty ? "—" : fmtN(classified ? st.raw : s.shown)}</div></div>
         <div className="funnel-arrow">→</div>
         <div><div className="label">Flagged</div><div className="funnel-num t-signal">{flagged === null ? "—" : fmtN(flagged)}</div></div>
         <div className="funnel-arrow">→</div>

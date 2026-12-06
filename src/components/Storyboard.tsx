@@ -3,6 +3,7 @@ import type { AiAssessment, AttackChain, LogEvent } from "@/types";
 import type { Incident } from "@/state/useIncident";
 import { fmtN, hhmmss, ms, wallClock } from "./format";
 import { MitreStrip } from "./MitreStrip";
+import { explain, RULE_CONDITION } from "@/state/source";
 
 // Decoys from DETECTION §4 that the all-clear panel lists (labels, not computed figures).
 const DECOYS = ["Office NAT typo failures", "Forgotten password retries", "Travelling user, new IP", "Real admin role change", "Big legit export", "CI key on two IPs", "Nightly cron burst", "Crawler 404s"];
@@ -55,6 +56,9 @@ export function Storyboard({ inc }: { inc: Incident }) {
   } else {
     body = (
       <div className="story">
+        {s.pivotBanner && s.status === "active-breach" ? (
+          <div className="pivot-banner" role="alert"><span aria-hidden="true">⚠</span> <b>{s.pivotBanner}</b></div>
+        ) : null}
         {resp.chains.map((c, ci) => (
           <ChainView key={c.id} chain={c} n={ci + 1} assessment={resp.assessments.find((a) => a.chainId === c.id)} inc={inc} />
         ))}
@@ -120,6 +124,7 @@ function ChainView({ chain: c, n, assessment: a, inc }: { chain: AttackChain; n:
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="step-top"><h3>{st.title}</h3><span className="mono faint" style={{ fontSize: ".75rem" }}>{hhmmss(st.ts)}</span></div>
                 <p>{st.summary}</p>
+                <Evidence rows={explain(st, s.events ?? [])} condition={RULE_CONDITION[st.rule]} />
                 <button className="expand" aria-expanded={open} onClick={() => inc.toggleStep(key)}>
                   {open ? "Hide" : "Show"} {fmtN(st.eventIds.length)} linked log{st.eventIds.length === 1 ? "" : "s"} {open ? "▴" : "▾"}
                 </button>
@@ -135,11 +140,27 @@ function ChainView({ chain: c, n, assessment: a, inc }: { chain: AttackChain; n:
                   </div>
                 ) : null}
               </div>
-              <span className="rule">{st.rule}</span>
+              <span className="rule" title={RULE_CONDITION[st.rule]}>{st.rule}</span>
             </article>
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function Evidence({ rows, condition }: { rows: { label: string; observed: number; threshold: number; unit: string; op: ">=" | "<="; met: boolean }[]; condition: string }) {
+  if (!rows.length) return null;
+  return (
+    <div className="evidence" title={condition}>
+      {rows.map((r) => (
+        <span key={r.label} className={"ev " + (r.met ? "met" : "unmet")}>
+          <span aria-hidden="true">{r.met ? "✓" : "–"}</span> {r.label}: <b>{fmtN(r.observed)}{r.unit ? " " + r.unit : ""}</b>
+          <span className="faint"> {r.op === ">=" ? "≥" : "≤"} {fmtN(r.threshold)}{r.unit ? " " + r.unit : ""}</span>
+          <span className="sr-only">{r.met ? " threshold met" : " threshold not met"}</span>
+        </span>
+      ))}
+      <div className="ev-cond">{condition}</div>
     </div>
   );
 }

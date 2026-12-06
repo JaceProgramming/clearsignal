@@ -2,11 +2,11 @@
 // Client state for the dashboard (D6): replay, status machine, containment, audit, 403 stream.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AnalyzeResponse, AuditEntry, IncidentStatus, LogEvent, RemediationPlan, ScenarioId } from "@/types";
-import { analyze, getEvents, measureStage1, parseUpload, plansFor, reportFor, streamFor } from "./source";
+import { analyze, briefFor, detectLocal, getEvents, measureStage1, parseUpload, pivotFor, plansFor, reportFor, sampleAccessLog, streamFor } from "./source";
 
 export type FeedMode = "raw" | "signal";
 export type Classify = "none" | "flagged" | "full";
-export interface FeedEvent extends LogEvent { blocked?: boolean }
+export interface FeedEvent extends LogEvent { blocked?: boolean; pivot?: boolean }
 
 const DRIP_MS = 2500;
 const MIN_ANALYZE_MS = 1200;
@@ -38,12 +38,16 @@ export interface IncidentState {
   upload: { name: string; events: LogEvent[] } | null;
   uploadMsg: { err: boolean; text: string } | null;
   error: string | null;
+  pivoting: boolean;
+  pivoted: boolean;
+  pivotBanner: string | null;
 }
 
 const initial: IncidentState = {
   scenario: "cred-stuffing", status: "idle", mode: "raw", events: null, shown: 0, classify: "none",
   extra: [], blockedCount: 0, containedAt: null, containing: false, audit: [], expanded: [],
   response: null, plans: [], stage1Ms: 0, upload: null, uploadMsg: null, error: null,
+  pivoting: false, pivoted: false, pivotBanner: null,
 };
 
 export function useIncident() {
@@ -157,19 +161,20 @@ export function useIncident() {
       const resp = ref.current.response!;
       const evs = ref.current.events!;
       const plans = ref.current.plans;
-      patch({ status: "contained", containing: false, containedAt: Date.now(), mode: "signal" });
+      patch({ status: "contained", containing: false, containedAt: Date.now(), mode: "signal", pivotBanner: null });
       const ips = plans.flatMap((p) => p.attackerIps);
       const revokes = plans.reduce((n, p) => n + p.revokeCommands.length, 0);
       audit(actor, resp.chains.length > 1 ? `Contain ${resp.chains.length} Threats` : "Contain Threat", `blocked ${ips.join(", ")}; ${revokes} revoke commands issued`);
 
       const lastTs = new Date(Date.parse(evs[evs.length - 1].ts) + 5000).toISOString();
+      const tag = Date.now().toString(36);
       let lastDelay = 0;
       for (const chain of resp.chains) {
         for (const { delayMs, event } of streamFor(chain, lastTs)) {
           lastDelay = Math.max(lastDelay, delayMs);
           later(() => {
             if (id !== runId.current) return;
-            setS((prev) => ({ ...prev, extra: [...prev.extra, { ...event, id: `${chain.id}:${event.id}`, blocked: true }], blockedCount: prev.blockedCount + 1 }));
+            setS((prev) => ({ ...prev, extra: [...prev.extra, { ...event, id: `${chain.id}:${event.id}:${tag}`, blocked: true }], blockedCount: prev.blockedCount + 1 }));
           }, delayMs);
         }
       }
@@ -181,7 +186,7 @@ export function useIncident() {
           later(() => {
             if (id !== runId.current) return;
             const src = bg[(t * 7) % bg.length];
-            setS((prev) => ({ ...prev, extra: [...prev.extra, { ...src, id: `T-${t}`, ts: new Date(Date.parse(lastTs) + t).toISOString() }] }));
+            setS((prev) => ({ ...prev, extra: [...prev.extra, { ...src, id: `T-${t}-${tag}`, ts: new Date(Date.parse(lastTs) + t).toISOString() }] }));
           }, t);
         }
       }
@@ -195,8 +200,11 @@ export function useIncident() {
   const copy = useCallback(async (label: string, text: string, actor: AuditEntry["actor"] = "analyst"): Promise<boolean> => {
     audit(actor, `Copied ${label}`);
     try {
-      await navigator.clipboard.writeText(text);
-      return true;
+      // without focus the clipboard promise can stay pending: give up after 1.5 s
+      return await Promise.race([
+        navigator.clipboard.writeText(text).then(() => true),
+        new Promise<boolean>((r) => setTimeout(() => r(false), 1500)),
+      ]);
     } catch {
       return false;
     }
@@ -245,9 +253,85 @@ export function useIncident() {
     }
   }, [patch]);
 
+
+  const briefText = useCallback((): string | null => {
+    const cur = ref.current;
+    const resp = cur.response;
+    if (!resp || !resp.chains.length) return null;
+    return resp.chains.map((chain) => {
+      const assessment = resp.assessments.find((a) => a.chainId === chain.id) ?? resp.assessments[0];
+      const plan = cur.plans.find((p) => p.chainId === chain.id) ?? cur.plans[0];
+      return briefFor({ chain, assessment, plan, stats: resp.stats, audit: cur.audit });
+    }).join("\n\n");
+  }, []);
+
+  const copyBrief = useCallback(async (): Promise<boolean> => {
+    const text = briefText();
+    if (!text) return false;
+    return copy("exec summary", text);
+  }, [briefText, copy]);
+
+  const downloadSample = useCallback(() => {
+    const text = sampleAccessLog();
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "access.log";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    audit("analyst", "Downloaded sample access.log", `${text.split("\n").filter(Boolean).length.toLocaleString("en-US")} lines, scenario Cred Stuffing`);
+  }, [audit]);
+
+  /** H8: the attacker moves to a fresh IP after containment. */
+  const pivot = useCallback(() => {
+    const cur = ref.current;
+    if (cur.status !== "contained" || cur.pivoting || cur.pivoted || !cur.response || !cur.events) return;
+    const chain = cur.response.chains[0];
+    const evs = cur.events;
+    const stream = pivotFor(chain, evs);
+    if (!stream.length) return;
+    const id = runId.current;
+    const ip = stream[0].event.ip;
+    patch({ pivoting: true, pivoted: true });
+    audit("analyst", "Simulated attacker switching IP", `${stream.length.toLocaleString("en-US")} login attempts from a new address`);
+    let last = 0;
+    for (const { delayMs, event } of stream) {
+      last = Math.max(last, delayMs);
+      later(() => {
+        if (id !== runId.current) return;
+        setS((prev) => ({ ...prev, extra: [...prev.extra, { ...event, pivot: true }] }));
+      }, delayMs);
+    }
+    later(() => {
+      if (id !== runId.current) return;
+      const prev = ref.current;
+      const resp = prev.response!;
+      const all = [...evs, ...stream.map((x) => x.event)];
+      const r = detectLocal(all, prev.scenario);
+      const assessments = r.chains.map((c, i) => {
+        const a = resp.assessments.find((x) => x.chainId === c.id) ?? resp.assessments[i] ?? resp.assessments[0];
+        return { ...a, chainId: c.id };
+      });
+      const plans = plansFor(prev.scenario, r.chains, all);
+      const target = r.chains.find((c) => c.entities.ips.includes(ip)) ?? r.chains[0];
+      const step = target?.steps.find((st) => st.eventIds.some((eid) => stream.some((x) => x.event.id === eid)));
+      const banner = `Attacker moved to ${ip}: step ${step?.index ?? target?.steps.length ?? 0} added`;
+      // events grows, shown stays: the pivot rows are already in the feed via extra
+      patch({
+        events: all, response: { ...resp, stats: r.stats, hits: r.hits, chains: r.chains, assessments },
+        plans, stage1Ms: r.stage1Ms, status: "active-breach", pivoting: false, pivotBanner: banner,
+      });
+      audit("system", `Attacker moved to ${ip}`, `step ${step?.index ?? "?"} added; Stage 1 re-run: ${r.stats.chains} chain${r.stats.chains === 1 ? "" : "s"}`);
+    }, last + 400);
+  }, [audit, patch]);
+
+  const canPivot = (() => {
+    if (s.status !== "contained" || s.pivoted || !s.response?.chains.length || !s.events) return false;
+    return s.response.chains[0].steps.some((st) => st.rule === "R1_CRED_STUFFING");
+  })();
+
   const getState = useCallback(() => ref.current, []);
 
-  return { s, busy, getState, audit, reset, selectScenario, simulate, contain, copy, downloadReport, setMode, toggleStep, takeFile };
+  return { s, busy, getState, audit, copyBrief, downloadSample, pivot, canPivot, reset, selectScenario, simulate, contain, copy, downloadReport, setMode, toggleStep, takeFile };
 }
 
 export type Incident = ReturnType<typeof useIncident>;

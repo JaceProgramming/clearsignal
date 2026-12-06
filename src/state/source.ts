@@ -1,9 +1,12 @@
 // Data source for the dashboard. One switch: USE_MOCKS (D: ui builds on mocks until sync 1).
 // Every cross-lane function is called through here, with the typed mock as a fallback
 // while a lane's export is still a stub (empty result).
-import type { AnalyzeRequest, AnalyzeResponse, AttackChain, AuditEntry, AiAssessment, LogEvent, RemediationPlan, ScenarioId, Stage1Stats } from "@/types";
+import type { ChainStep, AnalyzeRequest, AnalyzeResponse, AttackChain, AuditEntry, AiAssessment, LogEvent, RemediationPlan, ScenarioId, Stage1Stats } from "@/types";
 import { loadScenario } from "@/data/scenarios";
-import { parseUpload } from "@/data/parse";
+import { parseUpload, toAccessLog } from "@/data/parse";
+import { explainStep, RULE_CONDITION } from "@/engine/explain";
+import { buildBrief } from "@/respond/brief";
+import { pivotStream } from "@/respond/pivot";
 import { detect } from "@/engine/detect";
 import { buildPlan } from "@/respond/plan";
 import { buildReport } from "@/respond/report";
@@ -69,4 +72,33 @@ export function streamFor(chain: AttackChain, startTs: string) {
 
 export function reportFor(input: { chain: AttackChain; assessment: AiAssessment; plan: RemediationPlan; stats: Stage1Stats; audit: AuditEntry[] }): string {
   return buildReport(input) || fallbackReport(input);
+}
+
+// ---------- Round 2 (H4, H6, H8, H9) ----------
+export type Evidence = ReturnType<typeof explainStep>;
+export function explain(step: ChainStep, events: LogEvent[]): Evidence {
+  return explainStep(step, events);
+}
+export { RULE_CONDITION };
+
+/** H6: scenario A as an Nginx combined access log, built in the browser. */
+export function sampleAccessLog(): string {
+  return toAccessLog(getEvents("cred-stuffing"));
+}
+
+/** H9: plain-text exec summary. */
+export function briefFor(input: { chain: AttackChain; assessment: AiAssessment; plan: RemediationPlan; stats: Stage1Stats; audit: AuditEntry[] }): string {
+  return buildBrief(input);
+}
+
+/** H8: attacker pivot events (empty when the chain has no R1 step). */
+export function pivotFor(chain: AttackChain, events: LogEvent[]) {
+  return pivotStream(chain, events);
+}
+
+/** H8: re-run the pure Stage 1 in the browser (D17 timing included). */
+export function detectLocal(events: LogEvent[], scenario: ScenarioId) {
+  const t = performance.now();
+  const r = detect(events, scenario);
+  return { ...r, stage1Ms: performance.now() - t };
 }

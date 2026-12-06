@@ -13,7 +13,7 @@ _TODO: screenshot or GIF of the dashboard in ACTIVE BREACH and CONTAINED._
 
 ## Features
 - **Three bundled scenarios** (1,000+ synthetic events each): credential stuffing to data exfiltration, API key abuse to privilege escalation, and 100% normal traffic. Plus drag-and-drop JSON/CSV upload.
-- **Two-stage detection**: Stage 1 is stateful sliding-window rules and correlation in TypeScript. Stage 2 is Claude Haiku 5.5 with a cached fallback.
+- **Two-stage detection**: Stage 1 is stateful sliding-window rules and correlation in TypeScript. Stage 2 is Gemini 3.1 Flash-Lite with a cached fallback (live only in local dev).
 - **Four-zone dashboard**: noise funnel, raw/signal log feed, attack storyboard, containment drawer.
 - **Response**: copyable Nginx/WAF block rules, revoke commands, Markdown incident report, Contain Threat with an audit log.
 - **Noise-Shield economics**: estimated tokens, cost and time with vs. without the filter.
@@ -30,7 +30,7 @@ npm install
 npm run dev            # http://localhost:3000
 ```
 
-No API key is needed: the cached AI assessment is the default and is labelled `cached`. To try the live Haiku call locally, follow `docs/DEPLOY.md`.
+No API key is needed: the cached AI assessment is the default and is labelled `cached`. To try the live Gemini call locally, put `GEMINI_API_KEY=...` (a key from Google AI Studio) in a local env file in the project root, or export it in the shell, then run `npm run dev`. The label switches to `live`. See `docs/DEPLOY.md`.
 
 ## Scripts
 | Script | What it does |
@@ -52,12 +52,12 @@ Rules, thresholds and expected results: [`docs/DETECTION.md`](docs/DETECTION.md)
 All datasets are synthetic and generated from a fixed seed. IPs use the documentation ranges (RFC 5737). No real users or systems are involved.
 
 ## Deploy
-Runs on Cloudflare Workers via [vinext](https://github.com/cloudflare/vinext) (Next.js on Workers). Deploy steps and the optional `ANTHROPIC_API_KEY` Workers secret: see [`docs/DEPLOY.md`](docs/DEPLOY.md). Without the secret, the app uses the cached AI assessment.
+Runs on Cloudflare Workers via [vinext](https://github.com/cloudflare/vinext) (Next.js on Workers). Deploy steps: see [`docs/DEPLOY.md`](docs/DEPLOY.md). The deployed app has no AI key and always uses the cached AI assessment. The live call is for local dev only, so visitors never spend the key owner's money.
 
 ## Credits
-- Built with **Claude Code** (Anthropic), using Claude Opus 5.5, Sonnet 5.5 and Fable 5.2 for planning and development; the app's Stage 2 uses Claude Haiku 5.5 via the Anthropic API.
+- Built with **Claude Code** (Anthropic), using Claude Opus 5.5, Sonnet 5.5 and Fable 5.2 for planning and development; the app's Stage 2 uses Gemini 3.1 Flash-Lite via the Gemini API (local dev).
 - Starter: vinext new-project template (Next.js on Cloudflare Workers).
-- Libraries and platform: vinext (the Next.js App Router API on Vite), Vite, Cloudflare Workers and the `cf` CLI, React, Tailwind CSS, TypeScript, Vitest, ESLint, `@anthropic-ai/sdk`.
+- Libraries and platform: vinext (the Next.js App Router API on Vite), Vite, Cloudflare Workers and the `cf` CLI, React, Tailwind CSS, TypeScript, Vitest, ESLint.
 - Prepared before the event: instructions, guides, Claude Code hooks and a static UI prototype (`docs/`, `.claude/`). The application code was written during the event.
 - MITRE ATT&CK® is a registered trademark of The MITRE Corporation; technique IDs are used for reference.
 

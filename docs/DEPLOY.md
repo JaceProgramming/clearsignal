@@ -6,7 +6,7 @@ Owner: harness. Hosting is Cloudflare (D14). The app is Next.js App Router runni
 | Action | Who | How |
 |---|---|---|
 | Log in to Cloudflare | user | `! npx cf auth login` (in the Claude prompt) or in a terminal |
-| Set the API key as a Workers secret | user | Cloudflare dashboard (below), or a secrets command the user types |
+| Put the Gemini key in the local env file (local dev only) | user | by hand; never on Cloudflare (D15) |
 | Validate deploy setup | Claude, any time | `npx vinext-cloudflare deploy --dry-run` (no build, no upload) |
 | Preview deploy | Claude only when the user asks (prompts first) | `npm run deploy:preview` |
 | Production deploy | user | `npx vinext-cloudflare deploy` |
@@ -14,15 +14,14 @@ Hooks block Claude from login, secrets and production deploys (`.claude/hooks/ba
 
 ## Before the event (once, about 5 min)
 1. Cloudflare account (free plan is enough). Run `npx cf auth login` and check with `npx cf auth whoami`.
-2. Have the Anthropic API key ready to paste. It does not go in any file in the repo.
+2. Optional, for live AI in local dev only: a Gemini API key from Google AI Studio. It goes only in the gitignored local env file, never in the repo and never on Cloudflare.
 
 ## First deploy (at the T+60 sync, not at the end)
 1. On `main`, `/verify` passes and `npx vinext-cloudflare deploy --dry-run` prints "Dry run complete".
 2. The user runs `npx vinext-cloudflare deploy`. It builds and uploads the Worker named in `cloudflare.config.ts`. The first deploy creates the Worker.
 3. The URL is printed at the end: `https://<worker-name>.<account-subdomain>.workers.dev`. Put it in the README and the submission form.
-4. Optional, only for a live AI demo (D4): set the secret. Cloudflare dashboard → Workers & Pages → the Worker → Settings → Variables and Secrets → Add → type Secret, name `ANTHROPIC_API_KEY`. Saving a secret creates a new deployment, so no redeploy is needed.
-   - The code reads it as `process.env.ANTHROPIC_API_KEY`. `cloudflare.config.ts` declares it with `ANTHROPIC_API_KEY: bindings.secret()` under `env` (runbook step 3), and `nodejs_compat` exposes bindings on `process.env`.
-5. Later deploys: `npx vinext-cloudflare deploy` again. Secrets persist across deploys.
+4. No AI secret on Cloudflare (decision 2026-12-06): the deployed app always serves the cached Stage 2 answer, so visitors never spend the key owner's money. `cloudflare.config.ts` declares `GEMINI_API_KEY` only when the mode is `development` (`npm run dev`); production builds have only `ASSETS` and `IMAGES`. Do not add a `GEMINI_API_KEY` secret in the dashboard.
+5. Later deploys: `npx vinext-cloudflare deploy` again.
 
 ## Preview vs production
 - `npm run deploy:preview` = `vinext-cloudflare deploy --preview`: deploys to the `preview` environment. Use it for checks before a risky change. Claude runs it only when the user asks.
@@ -32,15 +31,15 @@ Hooks block Claude from login, secrets and production deploys (`.claude/hooks/ba
 ## Smoke test on the workers.dev URL (2 min)
 - [ ] Page loads, no console errors.
 - [ ] Scenario A → Simulate Attack: funnel numbers, 1 chain, storyboard, drawer.
-- [ ] The AI label shows `cached` (no secret) or `live` (secret set), and the assessment arrives within 4 s.
+- [ ] The AI label shows `cached` (the deployed app has no key), and the assessment arrives at once.
 - [ ] Contain Threat → CONTAINED; attacker rows show `403 BLOCKED`.
 - [ ] Normal Traffic → Run Stress Test → all-clear, 0 chains.
-- [ ] Key absent: on a preview deploy without the secret (check whether the preview environment has one; the dry-run could not log in to confirm), the label shows `cached` and everything above still works. Never delete the production secret to test this.
 
 ## Local runs
 - Default: no key. The cached Stage 2 result is the demo path (D4, D15).
-- Live test locally: `export ANTHROPIC_API_KEY=...` in the shell, then `npm run dev`. This works because the key is declared with `bindings.secret()`. The dry-run proved it: the SDK ran inside workerd, a fake key got a 401 in 0.5 s, and an unreachable host hit the 4 s timeout. Both fell back to the cache.
-- User-only alternative: a local secrets file that Workers dev reads, in the project root. The machine guard blocks Claude from reading it. Claude never creates, reads or names it in commands; the user makes it by hand if they want it. It is gitignored. The env example file in the repo root lists the variable names.
+- Live test locally (Gemini 3.1 Flash-Lite): the user writes the line `GEMINI_API_KEY=<key from Google AI Studio>` in the local secrets file that Workers dev reads, in the project root (gitignored), then runs `npm run dev`. Exporting it in the shell before `npm run dev` also works. The storyboard label switches to `live · gemini-3.1-flash-lite`. Verified 2026-12-06 with a fake key: Stage 2 reached Google in about 0.4 s, was rejected and fell back to the cache.
+- The machine guard blocks Claude from reading that file. Claude never creates, reads or names it in commands; the user makes it by hand. The env example file in the repo root lists the variable names.
+- Without the key in dev mode, the dev server may print a warning about a missing `GEMINI_API_KEY` secret. That is expected; the app uses the cache.
 
 ## If something fails
 - Build error: run `/verify` on `main`. The Workers build is the same `vite build`.

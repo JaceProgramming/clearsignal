@@ -1,6 +1,6 @@
 # Signal in the Noise
 
-Hackathon project (2026-12-08). A dashboard that turns a flood of logs into one attack story: a TypeScript rule engine (Stage 1) drops about 99% of noise, and only the correlated chain goes to Claude Haiku 5.5 (Stage 2). For SME IT teams and solo devs without a SOC. Single Next.js App Router + Tailwind v4 + TypeScript repo on Cloudflare Workers via vinext, in-memory state, synthetic data only.
+Hackathon project (2026-12-08). A dashboard that turns a flood of logs into one attack story: a TypeScript rule engine (Stage 1) drops about 99% of noise, and only the correlated chain goes to Gemini 3.1 Flash-Lite (Stage 2, live only in local dev). For SME IT teams and solo devs without a SOC. Single Next.js App Router + Tailwind v4 + TypeScript repo on Cloudflare Workers via vinext, in-memory state, synthetic data only.
 
 ## Read first
 | Doc | What it holds |
@@ -37,7 +37,7 @@ Until the event starts, the repo holds only instructions and guides: no `package
 6. `/api/analyze` is stateless. Containment, audit and the 403 stream live in client state (D6).
 7. Synthetic data only, with documentation IP ranges (DETECTION §1). No real names, keys or hosts.
 8. Out of scope: auth, a database, extra pages or routes beyond `/` and `/api/analyze`.
-9. Refer to secret and env files only generically ("the local env file"). Never name them in commands; a machine guard blocks it. The API key is the `ANTHROPIC_API_KEY` Workers secret, set by the user; the cached fallback is the default (D15).
+9. Refer to secret and env files only generically ("the local env file"). Never name them in commands; a machine guard blocks it. The API key is `GEMINI_API_KEY`, kept by the user in the local env file for `npm run dev` only and never set on Cloudflare; the deployed app always uses the cached fallback (D15).
 10. Cloudflare login (`npx cf auth login`), secrets and production deploys are user actions (`docs/DEPLOY.md`). Claude runs `deploy:preview` only when asked (D14).
 
 11. Touch ONLY Signal in the Noise (user rule, 2026-12-06). Never modify, deploy, delete or reconfigure any other repo, folder, Cloudflare resource or already-published site. The Cloudflare account holds production Workers; the only names this project may use are `signal-in-the-noise` and `signal-in-the-noise-demo`.

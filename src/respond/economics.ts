@@ -1,28 +1,24 @@
 // respond: Noise-Shield economics badge (DETECTION §5). All figures are estimates.
 import type { CostEstimate, EconomicsFn, LogEvent } from "@/types";
 
-// claude-haiku-5-5, Anthropic first-party API, prompts up to 100K tokens.
-// Above 100K input tokens: $0.50 in / $2.50 out per 1M tokens.
-// Source: claude-api skill model table (cached 2026-11-03), read 2026-12-06. Re-check on event day.
-export const HAIKU_5_5 = { inPerMTok: 0.10, outPerMTok: 0.50, inPerMTokOver100k: 0.50, outPerMTokOver100k: 2.50 };
+// gemini-3.1-flash-lite, Gemini API paid tier, text input. One flat rate (no long-prompt tier).
+// Source: Google AI Studio pricing page (aistudio.google.com/docs/pricing), read 2026-12-06.
+export const GEMINI_FLASH_LITE = { inPerMTok: 0.25, outPerMTok: 1.50 };
 
 export const PROMPT_TOKENS = 400;
 export const TOKENS_PER_STEP = 60;
 export const OUT_TOKENS_RAW = 800;
 export const OUT_TOKENS_FILTERED = 400;
 
-export const PRICING_NOTE = `claude-haiku-5-5 at $${HAIKU_5_5.inPerMTok.toFixed(2)} / $${HAIKU_5_5.outPerMTok.toFixed(2)} per 1M tokens, price as of 2026-11-03`;
+export const PRICING_NOTE = `gemini-3.1-flash-lite at $${GEMINI_FLASH_LITE.inPerMTok.toFixed(2)} / $${GEMINI_FLASH_LITE.outPerMTok.toFixed(2)} per 1M tokens (paid tier), price as of 2026-12-06`;
 
 export const eventTokens = (e: LogEvent): number => Math.ceil(JSON.stringify(e).length / 4);
 
 export function estimate(events: number, inTok: number, outTok: number): CostEstimate {
-  const over = inTok > 100_000;
-  const inPrice = over ? HAIKU_5_5.inPerMTokOver100k : HAIKU_5_5.inPerMTok;
-  const outPrice = over ? HAIKU_5_5.outPerMTokOver100k : HAIKU_5_5.outPerMTok;
   return {
     events,
     estTokens: inTok,
-    estUsd: (inTok * inPrice + outTok * outPrice) / 1_000_000,
+    estUsd: (inTok * GEMINI_FLASH_LITE.inPerMTok + outTok * GEMINI_FLASH_LITE.outPerMTok) / 1_000_000,
     estSeconds: 0.6 + inTok / 20_000 + outTok / 150,
   };
 }

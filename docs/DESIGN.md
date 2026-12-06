@@ -137,7 +137,7 @@ Props use contract types (`@/types`). Store-level names are suggestions for `ui`
 | `ReportButton` | `onDownload` | "⇩ Download incident report (.md)"; enabled in active-breach and contained |
 | `BlockedCounter` | `count` | "Blocked requests" + big green number; visible only in contained |
 | `AuditLog` | `entries: AuditEntry[]` | newest first; `hh:mm:ss` wall clock · actor chip · action · detail |
-| `AiSourceTag` | `source: 'live'\|'cache'`, `stage2Ms`, `model?` | always visible when an assessment exists: "● live · claude-haiku-5-5 · 1.1 s" (ai) or "● cached · 4 ms" (ink-muted). Never hidden |
+| `AiSourceTag` | `source: 'live'\|'cache'`, `stage2Ms`, `model?` | always visible when an assessment exists: "● live · gemini-3.1-flash-lite · 1.1 s" (ai) or "● cached · 4 ms" (ink-muted). Never hidden |
 
 Copy strings (use exactly): `STANDBY`, `INGESTING`, `ANALYZING`, `ACTIVE BREACH`, `CONTAINED`, `ALL CLEAR`, `200 OK`, `403 BLOCKED`, `Simulate Attack`, `Run Stress Test`, `Contain Threat`, `est.`.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPrompt, parseAssessment } from "@/ai/live";
+import { buildPrompt, buildRequest, parseAssessment, responseText } from "@/ai/live";
 import { flaggedEvents } from "@/ai/assess";
 import { chainA } from "./fixtures";
 
@@ -22,5 +22,22 @@ describe("live Stage 2 helpers (no network)", () => {
     expect(() => parseAssessment(JSON.stringify({ impact: "", mitre: [], riskScore: 5 }))).toThrow();
     expect(() => parseAssessment(JSON.stringify({ impact: "x", mitre: [{ id: 1 }], riskScore: 5 }))).toThrow();
     expect(() => parseAssessment(JSON.stringify({ impact: "x", mitre: [], riskScore: "high" }))).toThrow();
+  });
+});
+
+describe("Gemini request and response (no network)", () => {
+  it("request asks for JSON with the schema and carries only the chain", () => {
+    const { chain, events } = chainA();
+    const body = buildRequest(chain, flaggedEvents(chain, events));
+    expect(body.generationConfig.responseMimeType).toBe("application/json");
+    expect(body.generationConfig.responseJsonSchema.required).toEqual(["impact", "mitre", "riskScore"]);
+    expect(JSON.parse(body.contents[0].parts[0].text).events).toHaveLength(16);
+  });
+
+  it("reads the answer text, skips thought parts, rejects unfinished answers", () => {
+    const ok = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "thinking", thought: true }, { text: "{\"a\":1}" }] } }] };
+    expect(responseText(ok)).toBe("{\"a\":1}");
+    expect(() => responseText({ candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: "{" }] } }] })).toThrow();
+    expect(() => responseText({})).toThrow();
   });
 });

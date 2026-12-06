@@ -21,8 +21,8 @@ describe("respond on real scenario data", () => {
     // DETECTION §5's "about 1,500" assumed ~55 tokens per attack event; the real ones are ~46,
     // so the exact §5 formula gives ~1,326. Flagged to the coordinator; 15% here, 10% elsewhere.
     near(econ.withFilter.estTokens, 1_500, 0.15);
-    near(econ.withoutFilter.estUsd, 0.0073);
-    near(econ.withFilter.estUsd, 0.00035);
+    near(econ.withoutFilter.estUsd, 0.019);
+    near(econ.withFilter.estUsd, 0.00093);
     near(econ.withoutFilter.estSeconds, 9.4);
     near(econ.withFilter.estSeconds, 3.4);
     const chain = r.chains[0];

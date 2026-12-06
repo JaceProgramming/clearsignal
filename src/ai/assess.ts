@@ -1,9 +1,9 @@
-// respond: Stage 2. Live Haiku call when a key is present, else (or on any error/timeout) the cache (D4).
+// respond: Stage 2. Live Gemini call when a local key is present, else (or on any error/timeout) the cache (D4).
 import type { AiAssessment, AssessFn, AttackChain, LogEvent } from "@/types";
 import { cachedFor } from "./cache";
-import { apiKey, callHaiku } from "./live";
+import { apiKey, callGemini, LIVE_MODEL } from "./live";
 
-export const MODEL = "claude-haiku-5-5";
+export const MODEL = LIVE_MODEL;
 export const DEFAULT_TIMEOUT_MS = 4000;
 
 /** A live caller resolves with the model's fields or throws. Injected for tests. */
@@ -13,12 +13,12 @@ export type LiveCaller = (
   timeoutMs: number,
 ) => Promise<Pick<AiAssessment, "impact" | "mitre" | "riskScore">>;
 
-// undefined = default (live Haiku when the ANTHROPIC_API_KEY secret is set); null = cache only. Tests override.
+// undefined = default (live Gemini when GEMINI_API_KEY is set locally); null = cache only. Tests override.
 let override: LiveCaller | null | undefined;
 export function setLiveCaller(fn: LiveCaller | null | undefined) { override = fn; }
 function liveCallerNow(): LiveCaller | null {
   if (override !== undefined) return override;
-  return apiKey() ? callHaiku : null;
+  return apiKey() ? callGemini : null;
 }
 
 /** Only chain steps and their flagged events ever reach the LLM (hard rule 4). */

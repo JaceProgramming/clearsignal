@@ -46,7 +46,7 @@ describe("assess: live path", () => {
     expect(seen).toBe(16);
     expect(flaggedEvents(chain, events)).toHaveLength(16);
     expect(a.source).toBe("live");
-    expect(a.model).toBe("claude-haiku-5-5");
+    expect(a.model).toBe("gemini-3.1-flash-lite");
     expect(a.riskScore).toBe(50);
   });
 

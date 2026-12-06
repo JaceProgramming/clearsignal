@@ -74,17 +74,16 @@ Step titles (`ChainStep.title`): R1 "Credential stuffing", R2 "Login from attack
 ## 5. Economics badge (H1, D5), implemented by `respond` as `EconomicsFn`
 Price constant (put in `src/respond/economics.ts`):
 ```ts
-// claude-haiku-5-5, Anthropic first-party API, prompts up to 100K tokens.
-// Above 100K input tokens: $0.50 in / $2.50 out per 1M tokens.
-// Source: claude-api skill model table (cached 2026-11-03), read 2026-12-06. Re-check on event day.
-export const HAIKU_5_5 = { inPerMTok: 0.10, outPerMTok: 0.50, inPerMTokOver100k: 0.50, outPerMTokOver100k: 2.50 };
+// gemini-3.1-flash-lite, Gemini API paid tier, text input. One flat rate (no long-prompt tier).
+// Source: Google AI Studio pricing page (aistudio.google.com/docs/pricing), read 2026-12-06.
+export const GEMINI_FLASH_LITE = { inPerMTok: 0.25, outPerMTok: 1.50 };
 ```
 Method (all estimates, badge says "est."):
 - Tokens per event = `ceil(JSON.stringify(event).length / 4)`, which is about 55 for a typical event.
 - Without filter: input = all raw events + 400 prompt tokens; output = 800.
 - With filter: input = the flagged events + 60 per chain step + 400; output = 400. With 0 chains: 0 tokens, $0, and the badge says "AI not called".
-- USD = input x in-price + output x out-price, using the over-100K tier when input > 100,000.
+- USD = input x in-price + output x out-price.
 - Seconds = 0.6 + input / 20,000 + output / 150 (fixed overhead + prefill + generation; a planning heuristic, not a measurement). The live `stage2Ms` is shown separately and is real.
-- `pricingNote` = "claude-haiku-5-5 at $0.10 / $0.50 per 1M tokens, price as of 2026-11-03".
-- Scenario A, roughly: without filter about 68,600 tokens in, about $0.0073, about 9.4 s; with filter about 1,330 tokens in, about $0.00035, about 3.4 s. That is about 54x fewer input tokens and about 23x cheaper. The test asserts that the formula gives these values within 10%, not exact cents.
-- At Haiku 5.5 prices the absolute numbers are fractions of a cent. The badge should therefore lead with the computed ratios (for example "54x fewer tokens, 23x cheaper").
+- `pricingNote` = "gemini-3.1-flash-lite at $0.25 / $1.50 per 1M tokens (paid tier), price as of 2026-12-06".
+- Scenario A, roughly: without filter about 71,000 tokens in, about $0.019, about 9.4 s; with filter about 1,330 tokens in, about $0.00093, about 3.4 s. That is about 54x fewer input tokens and about 20x cheaper. The test asserts that the formula gives these values within 10%, not exact cents.
+- At Flash-Lite prices the absolute numbers are fractions of a cent. The badge should therefore lead with the computed ratios (for example "54x fewer tokens, 20x cheaper").

@@ -1,8 +1,10 @@
-// respond: live Stage 2 call to claude-haiku-5-5. Server only. Any failure throws; assess falls back to cache.
-import Anthropic from "@anthropic-ai/sdk";
+// respond: live Stage 2 call to gemini-3.1-flash-lite (Gemini API, REST). Server only.
+// Local use only: the key comes from GEMINI_API_KEY in the local dev environment and is never set
+// on Cloudflare, so the deployed app always uses the cache. Any failure throws; assess falls back to cache.
 import type { AiAssessment, AttackChain, LogEvent, MitreTag } from "@/types";
 
-export const LIVE_MODEL = "claude-haiku-5-5";
+export const LIVE_MODEL = "gemini-3.1-flash-lite";
+const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${LIVE_MODEL}:generateContent`;
 
 const SCHEMA = {
   type: "object",
@@ -14,13 +16,11 @@ const SCHEMA = {
         type: "object",
         properties: { id: { type: "string" }, name: { type: "string" }, tactic: { type: "string" } },
         required: ["id", "name", "tactic"],
-        additionalProperties: false,
       },
     },
-    riskScore: { type: "integer", description: "0 to 100" },
+    riskScore: { type: "integer", description: "0 to 100", minimum: 0, maximum: 100 },
   },
   required: ["impact", "mitre", "riskScore"],
-  additionalProperties: false,
 } as const;
 
 const SYSTEM =
@@ -35,6 +35,15 @@ export function buildPrompt(chain: AttackChain, flagged: LogEvent[]): string {
   });
 }
 
+/** Request body for generateContent. Exported for tests (no network). */
+export function buildRequest(chain: AttackChain, flagged: LogEvent[]) {
+  return {
+    systemInstruction: { parts: [{ text: SYSTEM }] },
+    contents: [{ role: "user", parts: [{ text: buildPrompt(chain, flagged) }] }],
+    generationConfig: { responseMimeType: "application/json", responseJsonSchema: SCHEMA, maxOutputTokens: 1024 },
+  };
+}
+
 export function parseAssessment(text: string): Pick<AiAssessment, "impact" | "mitre" | "riskScore"> {
   const o = JSON.parse(text) as { impact?: unknown; mitre?: unknown; riskScore?: unknown };
   if (typeof o.impact !== "string" || !o.impact.trim()) throw new Error("bad impact");
@@ -47,25 +56,34 @@ export function parseAssessment(text: string): Pick<AiAssessment, "impact" | "mi
   return { impact: o.impact.trim(), mitre, riskScore: Math.max(0, Math.min(100, Math.round(o.riskScore))) };
 }
 
-/** The key is read on the server only and never logged or returned. */
-export function apiKey(): string | undefined {
-  const k = typeof process !== "undefined" ? process.env?.ANTHROPIC_API_KEY : undefined;
-  return k && k.trim() ? k : undefined;
+type GeminiResponse = {
+  candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+};
+
+/** Pulls the answer text out of a generateContent response; throws unless it finished normally. */
+export function responseText(res: GeminiResponse): string {
+  const c = res.candidates?.[0];
+  if (!c || c.finishReason !== "STOP") throw new Error(`finish ${c?.finishReason ?? "none"}`);
+  const text = (c.content?.parts ?? []).filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text).join("");
+  if (!text) throw new Error("no text");
+  return text;
 }
 
-export async function callHaiku(chain: AttackChain, flagged: LogEvent[], timeoutMs: number) {
+/** The key is read on the server only and never logged or returned. */
+export function apiKey(): string | undefined {
+  const k = typeof process !== "undefined" ? process.env?.GEMINI_API_KEY : undefined;
+  return k && k.trim() ? k.trim() : undefined;
+}
+
+export async function callGemini(chain: AttackChain, flagged: LogEvent[], timeoutMs: number) {
   const key = apiKey();
   if (!key) throw new Error("no key");
-  const client = new Anthropic({ apiKey: key, timeout: timeoutMs, maxRetries: 0 });
-  const res = await client.messages.create({
-    model: LIVE_MODEL,
-    max_tokens: 1024,
-    system: SYSTEM,
-    output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
-    messages: [{ role: "user", content: buildPrompt(chain, flagged) }],
+  const r = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify(buildRequest(chain, flagged)),
+    signal: AbortSignal.timeout(timeoutMs),
   });
-  if (res.stop_reason !== "end_turn") throw new Error(`stop ${res.stop_reason}`);
-  const text = res.content.find((b) => b.type === "text");
-  if (!text || text.type !== "text") throw new Error("no text");
-  return parseAssessment(text.text);
+  if (!r.ok) throw new Error(`gemini ${r.status}`);
+  return parseAssessment(responseText((await r.json()) as GeminiResponse));
 }

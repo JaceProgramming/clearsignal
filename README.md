@@ -9,7 +9,9 @@ Attack-chain detection for small teams without a SOC. A rule engine drops about 
 | Pitch deck | _TODO: PDF link_ |
 | Repository | https://github.com/JaceProgramming/signal-in-the-noise |
 
-_TODO: screenshot or GIF of the dashboard in ACTIVE BREACH and CONTAINED._
+![Dashboard in ACTIVE BREACH: funnel, MITRE strip, storyboard with evidence vs threshold, containment drawer](docs/screenshot-breach.jpg)
+
+Try it yourself: open the live app and press **Play demo**, or go to `/?demo=1`.
 
 ## Features
 - **Three bundled scenarios** (1,000+ synthetic events each): credential stuffing to data exfiltration, API key abuse to privilege escalation, and 100% normal traffic. Plus drag-and-drop JSON/CSV upload.

@@ -184,6 +184,9 @@ export function useIncident() {
         audit("system", `Stage 2: impact ${a.source === "cache" ? "from cache" : "live"}, risk ${a.riskScore}, ${decide(a)}`, `${a.chainId} ${a.mitre.map((m) => m.id).join(" ")}`));
       if (response.alert) audit("system", `Admin email: ${response.alert.status}`, response.alert.to ?? response.alert.reason);
       if (ref.current.autoProtect) {
+        // block() reads ref.current, which React refreshes only on render. A slow live answer makes wait 0,
+        // so this runs before that render: hand block() this run's response and plans first.
+        ref.current = { ...ref.current, response, plans, events };
         for (const c of response.chains) if (tierOf(response, c.id) === "auto-block") block(c.id, "auto");
       }
     }, wait);

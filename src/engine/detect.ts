@@ -1,4 +1,4 @@
-// Stage 1: rules R1-R5 + correlation into chains (docs/DETECTION.md §2-§3).
+// Stage 1: rules R1-R8 + correlation into chains (docs/DETECTION.md §2-§3).
 // Pure and deterministic: no I/O, no wall clock, no randomness. Time comes from LogEvent.ts only.
 // performance.now() is used solely to report stage1Ms (D17).
 import type { AttackChain, ChainStep, DetectFn, Entity, LogEvent, RuleHit, RuleId, ScenarioId } from "@/types";
@@ -11,9 +11,23 @@ export const WINDOWS = {
   R3: 5 * MIN,
   R4: 10 * MIN,
   R5: 10 * MIN, // groups repeated admin calls by one principal into one hit
+  R6: 60 * SEC,
+  R7: 5 * MIN,
+  R8: 5 * MIN,
   LINK: 30 * MIN,
 } as const;
-export const THRESHOLDS = { R1_FAILS: 10, R1_USERS: 5, R3_REQUESTS: 20, R3_BYTES: 50_000_000, R4_IPS: 3, R5_CALLS: 1 } as const;
+export const THRESHOLDS = {
+  R1_FAILS: 10,
+  R1_USERS: 5,
+  R3_REQUESTS: 20,
+  R3_BYTES: 50_000_000,
+  R4_IPS: 3,
+  R5_CALLS: 1,
+  R6_RESPONSES: 15,
+  R6_PATHS: 15,
+  R7_REQUESTS: 3,
+  R8_FAILS: 8,
+} as const;
 const MAX_STEPS = 6;
 
 export const STEP_TITLES: Record<RuleId, string> = {
@@ -22,6 +36,9 @@ export const STEP_TITLES: Record<RuleId, string> = {
   R3_BULK_EXPORT: "Bulk data export",
   R4_KEY_ABUSE: "API key used from many IPs",
   R5_PRIVESC: "Privilege escalation",
+  R6_PATH_SCAN: "Site scan",
+  R7_INJECTION: "Injection attempts",
+  R8_BRUTE_FORCE: "Password guessing on one account",
 };
 
 interface Ev {
@@ -37,6 +54,34 @@ interface RawHit {
 }
 
 const is2xx = (s: number) => s >= 200 && s < 300;
+
+/** R6 counts these as probe misses. */
+export const isProbeMiss = (e: LogEvent) => e.status === 404 || e.status === 403;
+
+/** R8 counts these as failed logins (same shape as R1). */
+export const isFailedLogin = (e: LogEvent) => e.method === "POST" && e.path === "/login" && e.status === 401;
+
+const INJECTION: { kind: "SQL injection" | "path traversal" | "script injection"; re: RegExp }[] = [
+  { kind: "SQL injection", re: /union\s+(all\s+)?select|'\s*or\s+1\s*=\s*1|sleep\s*\(/ },
+  { kind: "path traversal", re: /\.\.[/\\]|\/etc\/passwd/ },
+  { kind: "script injection", re: /<script/ },
+];
+
+/** Path + query, lower-cased and URL-decoded once ('+' read as a space). Malformed escapes stay raw. */
+function decodeOnce(path: string): string {
+  const p = path.replace(/\+/g, " ");
+  try {
+    return decodeURIComponent(p).toLowerCase();
+  } catch {
+    return p.toLowerCase();
+  }
+}
+
+/** R7: which injection family a request path matches, if any. */
+export function injectionKind(path: string): (typeof INJECTION)[number]["kind"] | undefined {
+  const d = decodeOnce(path);
+  return INJECTION.find((x) => x.re.test(d))?.kind;
+}
 
 function groupBy(list: Ev[], key: (x: Ev) => string | undefined): Map<string, Ev[]> {
   const m = new Map<string, Ev[]>();

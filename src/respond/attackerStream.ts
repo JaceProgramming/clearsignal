@@ -11,6 +11,9 @@ const REQUEST: Record<RuleId, { method: HttpMethod; path: string }> = {
   R3_BULK_EXPORT: { method: "GET", path: "/export/customers.csv" },
   R4_KEY_ABUSE: { method: "GET", path: "/api/v1/orders" },
   R5_PRIVESC: { method: "PUT", path: "/admin/users/u-1042/role" },
+  R6_PATH_SCAN: { method: "GET", path: "/phpmyadmin/index.php" },
+  R7_INJECTION: { method: "GET", path: "/search?q=1%27%20or%201%3D1--" },
+  R8_BRUTE_FORCE: { method: "POST", path: "/login" },
 };
 
 function event(chain: AttackChain, n: number, ts: string): LogEvent {

@@ -1,10 +1,28 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
-// GEMINI_API_KEY is declared only for local dev (vite dev, mode "development"), so `npm run dev` can read
-// the key from the local env file or the shell. Production builds never declare it: the deployed Worker
-// has no key binding and always serves the cached Stage 2 answer (no spend on the live site).
-const devOnly = (mode: string | undefined) =>
-  mode === "development" ? { GEMINI_API_KEY: bindings.secret() } : {};
+// Round 3 (user decision 2026-12-06): live AI and the admin alert email may run on the deployed Worker,
+// but only for requests that carry the owner password (docs/ROUND3.md). Values are set by the user
+// (dashboard: Worker > Settings > Variables and Secrets), never committed.
+//
+// LIVE_ON_CLOUDFLARE declares the four required values for production builds. A declared value that is
+// not set on the Worker can make the deploy fail, so set this to false to ship the public demo (cached AI,
+// no email) when the values are not there yet.
+const LIVE_ON_CLOUDFLARE = true;
+
+const required = () => ({
+  OWNER_PASSWORD: bindings.secret(),
+  GEMINI_API_KEY: bindings.secret(),
+  RESEND_API_KEY: bindings.secret(),
+  ALERT_EMAIL_TO: bindings.secret(),
+});
+
+// Local dev reads only declared names from the local secrets file, so dev declares the optional one too.
+const forMode = (mode: string | undefined) =>
+  mode === "development"
+    ? { ...required(), ALERT_EMAIL_FROM: bindings.secret() }
+    : LIVE_ON_CLOUDFLARE
+      ? required()
+      : {};
 
 export default defineConfig({
   worker: ({ mode }) =>
@@ -21,7 +39,7 @@ export default defineConfig({
       env: {
         ASSETS: bindings.assets(),
         IMAGES: bindings.images(),
-        ...devOnly(mode),
+        ...forMode(mode),
       },
     }),
 });

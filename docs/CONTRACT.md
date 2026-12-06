@@ -74,7 +74,7 @@ export interface Stage1Stats {
   dropped: number;         // raw - flagged
   droppedPct: number;      // 0..100, one decimal
   chains: number;
-  stage1Ms: number;        // measured with performance.now()
+  stage1Ms: number;        // performance.now(); the displayed value is measured in the browser (DECISIONS D17)
 }
 
 export interface MitreTag {

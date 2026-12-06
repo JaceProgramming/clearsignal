@@ -27,6 +27,7 @@ Try it: open the live app and press **Check my logs**. No sign-up, no key.
 - [Deploy](#deploy)
 - [What is real and what is simulated](#what-is-real-and-what-is-simulated)
 - [Credits](#credits)
+- [License](#license)
 
 ## The problem
 Every server writes one log line per request. An attack leaves traces there, but they are a few lines hidden among thousands of normal ones. Large companies have a security team and costly tools to watch logs. A small business or a solo developer has neither, so nobody reads the log.
@@ -222,3 +223,6 @@ For owner mode on the deployed Worker, add the variables from [Setup](#optional-
 - The app's AI stage uses Gemini 3.1 Flash-Lite through the Gemini API. Email is sent through Resend.
 - Platform and libraries: Cloudflare Workers, vinext, Vite, React, Tailwind CSS, TypeScript, Vitest, ESLint.
 - MITRE ATT&CK® is a registered trademark of The MITRE Corporation; technique IDs are used for reference.
+
+## License
+[MIT](LICENSE)
